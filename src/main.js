@@ -250,11 +250,28 @@ function nacrtajSliku() {
 // ---------- Režim Chrome ekstenzije: podaci stižu iz Garmin Connect-a preko ekstenzije ----------
 if (globalThis.chrome?.storage?.local) {
   document.body.classList.add('ekstenzija');
-  $('#otvori-garmin')?.addEventListener('click', () => chrome.tabs.create({ url: 'https://connect.garmin.com/' }));
-  chrome.storage.local.get('poslednji-rezultat').then(o => {
+  const status = (t, greska) => { const e = $('#ext-status'); e.hidden = !t; e.textContent = t || ''; e.classList.toggle('greska', !!greska); };
+  const PRIJAVA = 'Nisi prijavljen na Garmin Connect. Otvorio sam ti stranicu za prijavu: prijavi se tamo, pa se vrati ovde i klikni dugme ponovo.';
+  const ucitajSacuvano = () => chrome.storage.local.get('poslednji-rezultat').then(o => {
     const r = o['poslednji-rezultat'];
     if (!r) return;
-    $('#ext-vreme').textContent = 'Poslednje učitavanje: ' + new Date(r.vreme).toLocaleString('sr-Latn-RS');
+    $('#ext-vreme').textContent = 'Poslednje učitavanje iz Garmin-a: ' + new Date(r.vreme).toLocaleString('sr-Latn-RS');
+    plivanja = [];
     primi({ ...r, plivanja: r.plivanja.map(p => ({ ...p, start: p.start ? new Date(p.start) : null })) });
   });
+  $('#ucitaj-garmin').addEventListener('click', async () => {
+    const dugme = $('#ucitaj-garmin');
+    dugme.disabled = true;
+    status('Povezujem se sa Garmin Connect-om…');
+    try {
+      const r = await chrome.runtime.sendMessage({ tip: 'ucitaj-iz-garmina' });
+      if (!r?.ok) { status(r?.greska === 'PRIJAVA' ? PRIJAVA : 'Greška: ' + (r?.greska || 'nepoznata'), true); dugme.disabled = false; }
+    } catch (e) { status('Greška: ' + e.message, true); dugme.disabled = false; }
+  });
+  chrome.runtime.onMessage.addListener(m => {
+    if (m?.tip === 'napredak') status(m.tekst + (m.x != null ? ` (${Math.round(m.x * 100)}%)` : ''));
+    if (m?.tip === 'greska') { status(m.tekst, true); $('#ucitaj-garmin').disabled = false; }
+    if (m?.tip === 'gotovo') { status(''); $('#ucitaj-garmin').disabled = false; ucitajSacuvano(); }
+  });
+  ucitajSacuvano();
 }

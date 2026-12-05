@@ -7,9 +7,10 @@ import { citajFit } from './core.js';
 configure({ useWebWorkers: false });
 let API = location.origin + '/gc-api';
 const KES = 'plivanja-v1';
+let poslednjiOdgovor = '';
 
 (async () => {
-  if (window.__rekordiRadi) return;
+  if (window.__rekordiRadi) { try { chrome.runtime.sendMessage({ tip: 'napredak', tekst: 'Učitavanje je već u toku…' }); } catch { /* */ } return; }
   window.__rekordiRadi = true;
   const ui = napraviPanel();
   try {
@@ -20,8 +21,8 @@ const KES = 'plivanja-v1';
       for (let pokusaj = 0; pokusaj < 4; pokusaj++) {
         const r = await fetch(url, { credentials: 'include', headers: zaglavlja });
         if (r.status === 429 || r.status >= 500) { await spavaj(3000 * (pokusaj + 1)); continue; }
-        if (r.status === 401 || r.status === 403) throw new Error('PRIJAVA');
-        if (!r.ok) throw new Error('HTTP ' + r.status);
+        if (r.status === 401 || r.status === 403) { poslednjiOdgovor = `${r.status} ${new URL(url).pathname}`; throw new Error('PRIJAVA'); }
+        if (!r.ok) throw new Error(`Garmin odgovor ${r.status} na ${new URL(url).pathname}`);
         return kao === 'json' ? r.json() : new Uint8Array(await r.arrayBuffer());
       }
       throw new Error('Garmin trenutno ne odgovara (previše zahteva). Probaj ponovo za par minuta.');
@@ -32,10 +33,12 @@ const KES = 'plivanja-v1';
     const plivanjaLista = [];
     let ukupno = 0;
     // Garmin je API premeštao (/proxy → /gc-api); probaj oba.
+    let prvaGreska = null, nasao = false;
     for (const baza of ['/gc-api', '/proxy']) {
-      try { await uzmi(`${location.origin}${baza}/activitylist-service/activities/search/activities?limit=1&start=0`, 'json'); API = location.origin + baza; break; }
-      catch (e) { if (e.message === 'PRIJAVA' && baza === '/proxy') throw e; }
+      try { await uzmi(`${location.origin}${baza}/activitylist-service/activities/search/activities?limit=1&start=0`, 'json'); API = location.origin + baza; nasao = true; break; }
+      catch (e) { prvaGreska ||= e; }
     }
+    if (!nasao) throw prvaGreska;
     for (let start = 0; start < 50000; start += 100) {
       const strana = await uzmi(`${API}/activitylist-service/activities/search/activities?limit=100&start=${start}`, 'json');
       if (!Array.isArray(strana)) throw new Error('PRIJAVA');
@@ -79,7 +82,7 @@ const KES = 'plivanja-v1';
     setTimeout(() => ui.ukloni(), 4000);
   } catch (e) {
     ui.greska(e.message === 'PRIJAVA'
-      ? 'Nisi prijavljen na Garmin Connect (ili je sesija istekla). Prijavi se, osveži stranicu i klikni ponovo na ikonicu ekstenzije.'
+      ? 'Nisi prijavljen na Garmin Connect (ili je sesija istekla). Prijavi se na Garmin Connect, pa ponovo klikni „Učitaj moja plivanja iz Garmin-a”.' + (poslednjiOdgovor ? ` (Garmin: ${poslednjiOdgovor})` : '')
       : 'Greška: ' + e.message);
   } finally {
     window.__rekordiRadi = false;
@@ -117,10 +120,12 @@ function napraviPanel() {
     <div class="k"><button title="Zatvori">×</button><b>🏊 Rekordi po stilu</b><div class="t"></div><div class="bar"><i></i></div></div>`;
   document.documentElement.append(host);
   sh.querySelector('button').onclick = () => host.remove();
+  const javi = m => { try { chrome.runtime.sendMessage(m).catch(() => {}); } catch { /* */ } };
+  let poslednji = '';
   return {
-    tekst: t => { sh.querySelector('.t').textContent = t; },
-    napredak: x => { sh.querySelector('i').style.width = Math.round(x * 100) + '%'; },
-    greska: t => { const e = sh.querySelector('.t'); e.textContent = t; e.className = 't g'; },
+    tekst: t => { sh.querySelector('.t').textContent = t; poslednji = t; javi({ tip: 'napredak', tekst: t }); },
+    napredak: x => { sh.querySelector('i').style.width = Math.round(x * 100) + '%'; javi({ tip: 'napredak', tekst: poslednji, x }); },
+    greska: t => { const e = sh.querySelector('.t'); e.textContent = t; e.className = 't g'; javi({ tip: 'greska', tekst: t }); },
     ukloni: () => host.remove(),
   };
 }

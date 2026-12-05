@@ -36,6 +36,8 @@ body.ekstenzija span.samo-ext{display:inline!important}
 body.ekstenzija .samo-web{display:none!important}
 .ext-kutija{background:var(--plava-svetla);border-radius:14px;padding:18px 20px;margin:0 0 22px}
 .ext-kutija ol{margin:8px 0 12px;padding-left:24px}
+#ext-status{margin-top:12px;font-size:18px;font-weight:600;color:#0b3d86}
+#ext-status.greska{color:#a12a1c}
 #ext-vreme{color:var(--sivo);font-size:15px;margin-top:8px}
 body.ucitano .ext-kutija ol{display:none}
 body.ucitano .uvod,body.ucitano .privatnost{display:none}
@@ -133,12 +135,9 @@ footer details summary{cursor:pointer;font-weight:600}
 
   <div class="samo-ext ext-kutija">
     <b>Učitaj plivanja direktno iz Garmin Connect-a</b>
-    <ol>
-      <li>Otvori Garmin Connect i prijavi se.</li>
-      <li>Klikni ikonicu 🏊 <b>Rekordi po stilu</b> gore desno u Chrome-u (ako je ne vidiš, klikni 🧩 pa je zakači).</li>
-      <li>Sačekaj da se plivanja učitaju; rekordi se otvore sami.</li>
-    </ol>
-    <button id="otvori-garmin" class="glavno">Otvori Garmin Connect</button>
+    <p style="margin:6px 0 12px">Treba samo da si prijavljen na Garmin Connect u ovom Chrome-u. Klikni dugme i sačekaj.</p>
+    <button id="ucitaj-garmin" class="glavno" style="font-size:21px;padding:14px 26px">⬇ Učitaj moja plivanja iz Garmin-a</button>
+    <div id="ext-status" role="status" hidden></div>
     <div id="ext-vreme"></div>
   </div>
 
