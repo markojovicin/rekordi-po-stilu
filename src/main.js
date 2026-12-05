@@ -246,3 +246,15 @@ function nacrtajSliku() {
   x.fillStyle = '#999'; x.font = `400 16px ${F}`; x.fillText('Napravljeno aplikacijom „Rekordi po stilu" • ' + location.host + location.pathname, pad, H - 24);
   return c;
 }
+
+// ---------- Režim Chrome ekstenzije: podaci stižu iz Garmin Connect-a preko ekstenzije ----------
+if (globalThis.chrome?.storage?.local) {
+  document.body.classList.add('ekstenzija');
+  $('#otvori-garmin')?.addEventListener('click', () => chrome.tabs.create({ url: 'https://connect.garmin.com/' }));
+  chrome.storage.local.get('poslednji-rezultat').then(o => {
+    const r = o['poslednji-rezultat'];
+    if (!r) return;
+    $('#ext-vreme').textContent = 'Poslednje učitavanje: ' + new Date(r.vreme).toLocaleString('sr-Latn-RS');
+    primi({ ...r, plivanja: r.plivanja.map(p => ({ ...p, start: p.start ? new Date(p.start) : null })) });
+  });
+}

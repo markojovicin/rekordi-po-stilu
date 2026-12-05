@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="sr-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rekordi po stilu – plivanje u bazenu</title>
+<meta name="description" content="Prevuci Garmin izvoz i vidi svoje plivačke rekorde po stilu i distanci. Sve se računa u tvom browseru, ništa se ne šalje.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏊</text></svg>">
+<style>
+:root{--plava:#1565d8;--plava2:#0f52b5;--plava-svetla:#e8f0fc;--tekst:#1a1a1a;--sivo:#666;--linija:#dcdcdc;--pozadina:#f2f2f2;--upoz:#8a5a00;--upoz-poz:#fff4dc;--crveno:#c0392b;
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color-scheme:light}
+*{box-sizing:border-box}
+html{background:var(--pozadina)}
+body{margin:0;font-family:var(--font);font-size:19px;line-height:1.5;color:var(--tekst)}
+[hidden]{display:none!important}
+header{background:#111;color:#fff;padding:14px max(20px,env(safe-area-inset-left))}
+header .ime{font-weight:700;font-size:20px;letter-spacing:.01em}
+main{max-width:1000px;margin:0 auto;background:#fff;min-height:100vh;padding:24px max(20px,env(safe-area-inset-left)) 60px}
+h1{font-size:clamp(30px,6vw,42px);font-weight:700;margin:0 0 6px;line-height:1.15}
+.uvod{color:var(--sivo);margin:0 0 22px;font-size:20px}
+.privatnost{display:inline-flex;gap:8px;align-items:center;background:var(--plava-svetla);color:#0b3d86;border-radius:999px;padding:6px 14px;font-size:16px;font-weight:600;margin-bottom:22px}
+#zona{border:3px dashed var(--plava);border-radius:16px;background:var(--plava-svetla);padding:38px 20px;text-align:center;cursor:pointer;transition:background .15s}
+#zona:hover,#zona.preko{background:#d4e4fb}
+#zona:focus-visible{outline:3px solid var(--plava2);outline-offset:3px}
+#zona .veliko{font-size:clamp(22px,4.5vw,28px);font-weight:700;color:#0b3d86;margin:8px 0}
+#zona .malo{color:#33507a;font-size:17px}
+.dodir{display:none}
+@media (pointer:coarse){.dodir{display:inline}.mis{display:none}}
+body.ucitano #zona{padding:12px 16px;display:flex;align-items:center;justify-content:center;gap:12px;border-width:2px}
+body.ucitano #zona>div:first-child,body.ucitano #zona .malo{display:none}
+body.ucitano #zona .veliko{font-size:17px;margin:0}
+body.ucitano #zona .dugme{margin:0;padding:8px 16px;font-size:16px}
+.samo-ext{display:none}
+body.ekstenzija .samo-ext{display:block!important}
+body.ekstenzija span.samo-ext{display:inline!important}
+body.ekstenzija .samo-web{display:none!important}
+.ext-kutija{background:var(--plava-svetla);border-radius:14px;padding:18px 20px;margin:0 0 22px}
+.ext-kutija ol{margin:8px 0 12px;padding-left:24px}
+#ext-vreme{color:var(--sivo);font-size:15px;margin-top:8px}
+body.ucitano .ext-kutija ol{display:none}
+body.ucitano .uvod,body.ucitano .privatnost{display:none}
+#cudni{margin:0 0 24px}
+#cudni h3{font-size:20px;margin:0 0 6px}
+#cudni ul{list-style:none;padding:0;margin:0;border:1px solid #f0d9a8;border-radius:12px;overflow:hidden}
+#zona .dugme{display:inline-block;margin-top:14px;background:var(--plava);color:#fff;font-weight:700;padding:14px 26px;border-radius:10px;font-size:20px}
+#napredak{margin:24px 0;padding:20px;border-radius:12px;background:#fafafa;border:1px solid var(--linija);font-size:20px}
+#napredak .spin{display:inline-block;width:22px;height:22px;border:3px solid var(--plava-svetla);border-top-color:var(--plava);border-radius:50%;animation:v 1s linear infinite;vertical-align:-4px;margin-right:10px}
+@keyframes v{to{transform:rotate(360deg)}}
+#napredak-fajl{color:var(--sivo);font-size:14px;margin-top:6px;word-break:break-all}
+#greska{margin:20px 0;padding:16px 18px;border-radius:12px;background:#fdecea;color:#7d1f14;font-weight:600}
+details.uputstvo{margin:26px 0 8px;border:1px solid var(--linija);border-radius:14px;padding:4px 18px}
+details.uputstvo summary{cursor:pointer;font-weight:700;font-size:21px;padding:12px 0}
+.koraci{list-style:none;padding:0;margin:6px 0 16px;display:grid;gap:18px}
+.koraci li{display:grid;grid-template-columns:1fr;gap:10px}
+@media (min-width:720px){.koraci li{grid-template-columns:260px 1fr;align-items:center}}
+.koraci svg{width:100%;height:auto;border-radius:10px;border:1px solid var(--linija);background:#fff}
+.koraci .br{display:inline-flex;width:34px;height:34px;border-radius:50%;background:var(--plava);color:#fff;font-weight:700;align-items:center;justify-content:center;margin-right:8px}
+.koraci b{font-size:20px}
+.putanja{display:inline-block;background:#f4f4f4;border-radius:6px;padding:2px 8px;font-weight:600}
+a{color:var(--plava2)}
+#rezultati{margin-top:26px}
+#info{color:var(--sivo);font-size:16px;margin-bottom:12px}
+.akcije{display:flex;flex-wrap:wrap;gap:12px;margin:10px 0 20px}
+button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:12px 20px;cursor:pointer;background:#e9e9e9;color:var(--tekst)}
+button:hover{background:#dedede}
+button.glavno{background:var(--plava);color:#fff}
+button.glavno:hover{background:var(--plava2)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--plava);outline-offset:2px}
+#upozorenje{background:var(--upoz-poz);color:var(--upoz);padding:14px 18px;border-radius:12px;margin:0 0 20px}
+.bazen{margin:0 0 30px}
+.bazen h3{font-size:26px;margin:0 0 10px}
+.bazen h3 .broj{font-weight:400;color:var(--sivo);font-size:18px}
+.skrol{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--linija);border-radius:12px}
+table.rek{border-collapse:collapse;width:100%;min-width:max-content}
+.rek th,.rek td{padding:0;border-bottom:1px solid #ececec;text-align:center}
+.rek thead th{background:#f4f4f4;font-size:17px;padding:10px 12px;color:#444}
+.rek tbody th{position:sticky;left:0;background:#fff;text-align:left;padding:10px 14px;font-size:19px;border-right:1px solid #ececec;z-index:1}
+.rek tbody tr:last-child>*{border-bottom:0}
+.rek td.prazno{color:#bbb;padding:14px}
+.celija{all:unset;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;width:100%;padding:10px 12px;cursor:pointer;min-width:108px}
+.celija:hover{background:var(--plava-svetla)}
+.celija:focus-visible{outline:3px solid var(--plava);outline-offset:-3px}
+.celija .vreme{font-size:23px;font-weight:700;font-variant-numeric:tabular-nums}
+.celija .vreme.samo-garmin{color:#bbb}
+.celija .dat{font-size:14px;color:var(--sivo)}
+.celija .garmin{font-size:14px;color:#9a9a9a;font-variant-numeric:tabular-nums}
+.legenda{color:var(--sivo);font-size:16px;margin:-10px 0 24px}
+details#plivanja{border-top:1px solid var(--linija);padding-top:10px}
+details#plivanja summary{cursor:pointer;font-weight:700;font-size:20px;padding:8px 0}
+.lista{list-style:none;padding:0;margin:10px 0}
+.lista li{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;padding:12px 10px;border-bottom:1px solid #eee}
+.lista li.cudan{background:var(--upoz-poz)}
+.lista small{color:var(--sivo);font-size:15px}
+.ispravka{display:flex;gap:6px;align-items:center}
+.ispravka input{width:90px;font:inherit;padding:8px;border:1px solid var(--linija);border-radius:8px}
+.ispravka input.lose{border-color:var(--crveno)}
+.ispravka select{font:inherit;padding:8px;border:1px solid var(--linija);border-radius:8px;background:#fff}
+.ispravka button{padding:9px 14px}
+button.tekst{background:none;color:var(--sivo);font-weight:400;text-decoration:underline;padding:6px}
+dialog{border:0;border-radius:16px;padding:0;max-width:min(560px,94vw);width:100%;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+#detalji-sadrzaj{padding:22px 22px 8px;max-height:75vh;overflow:auto}
+#detalji-sadrzaj h3{margin:0 0 12px;font-size:22px}
+.varijanta{margin-bottom:18px}
+.varijanta h4{margin:0;font-size:17px;color:var(--sivo);font-weight:600}
+.varijanta.siva{color:#777;border-top:1px solid #eee;padding-top:12px}
+.varijanta .veliko{font-size:36px;font-weight:800;margin:2px 0;font-variant-numeric:tabular-nums}
+.varijanta.siva .veliko{font-size:28px}
+ol.duzine{margin:8px 0 0;padding-left:38px;columns:2;column-gap:28px;font-variant-numeric:tabular-nums}
+ol.duzine li{break-inside:avoid;padding:2px 0}
+ol.duzine .s{color:var(--sivo);font-size:15px;margin-left:8px}
+ol.duzine .sumnjiva{color:var(--crveno);font-weight:600}
+ol.duzine .r{display:block;font-size:13px;font-weight:400}
+@media (max-width:480px){ol.duzine{columns:1}}
+.zatvori{display:flex;justify-content:flex-end;padding:0 22px 20px}
+footer{color:var(--sivo);font-size:15px;margin-top:40px;border-top:1px solid var(--linija);padding-top:14px}
+footer details summary{cursor:pointer;font-weight:600}
+@media print{
+  header,#zona,.uputstvo,.akcije,#plivanja,#cudni,#upozorenje,.legenda,footer,.privatnost,.uvod,#info{display:none!important}
+  main{padding:0}
+  .skrol{overflow:visible;border:0}
+  .bazen{break-inside:avoid}
+  body{font-size:14px}
+}
+</style>
+</head>
+<body>
+<header><span class="ime">🏊 Rekordi po stilu</span></header>
+<main>
+  <h1>Tvoji plivački rekordi po stilu</h1>
+  <p class="uvod">Prevuci Garmin izvoz u plavo polje i odmah vidi najbrža vremena za slobodno, leđno, prsno, delfin i mešovito, od 50 do 1500 m.</p>
+  <div class="privatnost"><span class="samo-web">🔒 Bez prijave i instalacije. Fajl ostaje na tvom uređaju, ništa se ne šalje.</span><span class="samo-ext" style="display:none">🔒 Podaci idu samo između tvog browsera i Garmin-a. Ništa se ne šalje nikome drugom.</span></div>
+
+  <div class="samo-ext ext-kutija">
+    <b>Učitaj plivanja direktno iz Garmin Connect-a</b>
+    <ol>
+      <li>Otvori Garmin Connect i prijavi se.</li>
+      <li>Klikni ikonicu 🏊 <b>Rekordi po stilu</b> gore desno u Chrome-u (ako je ne vidiš, klikni 🧩 pa je zakači).</li>
+      <li>Sačekaj da se plivanja učitaju; rekordi se otvore sami.</li>
+    </ol>
+    <button id="otvori-garmin" class="glavno">Otvori Garmin Connect</button>
+    <div id="ext-vreme"></div>
+  </div>
+
+  <div id="zona" tabindex="0" role="button" aria-label="Izaberi ili prevuci Garmin fajl">
+    <div style="font-size:48px">📦</div>
+    <div class="veliko"><span class="mis">Prevuci ovde Garmin zip ili FIT fajl</span><span class="dodir">Izaberi Garmin zip ili FIT fajl</span></div>
+    <div class="malo">Pun izvoz naloga („Export Your Data”), „Export Original” zip ili pojedinačni .fit fajlovi</div>
+    <span class="dugme"><span class="pre">Izaberi fajl</span></span>
+  </div>
+  <input id="ulaz" type="file" accept=".zip,.fit,.json" multiple hidden>
+
+  <div id="napredak" hidden><span class="spin"></span><span id="napredak-tekst"></span><div id="napredak-fajl"></div></div>
+  <div id="greska" role="alert" hidden></div>
+
+  <section id="rezultati" hidden>
+    <div id="info"></div>
+    <div class="akcije">
+      <button id="slika" class="glavno">📷 Preuzmi kao sliku</button>
+      <button id="pdf">📄 Sačuvaj kao PDF</button>
+    </div>
+    <div id="upozorenje" hidden></div>
+    <div id="tabele"></div>
+    <p class="legenda">Klikni na vreme da vidiš datum i vreme svake dužine. <span style="color:#9a9a9a">Sivo „Garmin”</span> = brže vreme koje bi se dobilo kad se računaju i sumnjive dužine (lažni okret, pogrešno brojanje).</p>
+    <div id="cudni" hidden><h3>Plivanja u bazenu neobične dužine</h3><ul class="lista"></ul></div>
+    <details id="plivanja">
+      <summary>Sva plivanja i ispravka dužine bazena</summary>
+      <ul id="lista-plivanja" class="lista"></ul>
+    </details>
+  </section>
+
+  <details class="uputstvo samo-web" id="uputstvo" open>
+    <summary>Kako da dobiješ Garmin izvoz (5 minuta posla + čekanje mejla)</summary>
+    <ol class="koraci">
+      <li>
+        <svg viewBox="0 0 260 150" role="img" aria-label="Garmin nalog, Data Management">
+          <rect x="0" y="0" width="260" height="22" fill="#e9e9e9"/><circle cx="12" cy="11" r="4" fill="#ff5f57"/><circle cx="24" cy="11" r="4" fill="#febc2e"/><circle cx="36" cy="11" r="4" fill="#28c840"/>
+          <rect x="50" y="5" width="200" height="12" rx="6" fill="#fff"/><text x="58" y="14" font-size="8" fill="#555" font-family="sans-serif">garmin.com/account/datamanagement</text>
+          <rect x="0" y="22" width="70" height="128" fill="#111"/>
+          <text x="10" y="44" font-size="9" fill="#bbb" font-family="sans-serif">Profile</text>
+          <text x="10" y="62" font-size="9" fill="#bbb" font-family="sans-serif">Security</text>
+          <rect x="4" y="70" width="62" height="18" rx="3" fill="#1565d8"/><text x="8" y="82" font-size="8.5" fill="#fff" font-family="sans-serif" font-weight="700">Data Mgmt.</text>
+          <text x="84" y="46" font-size="12" fill="#111" font-family="sans-serif" font-weight="700">Data Management</text>
+          <rect x="84" y="56" width="160" height="26" rx="4" fill="#f4f4f4"/><text x="92" y="73" font-size="9.5" fill="#555" font-family="sans-serif">Delete Your Data</text>
+          <rect x="84" y="88" width="160" height="26" rx="4" fill="#e8f0fc" stroke="#1565d8" stroke-width="2"/><text x="92" y="105" font-size="10" fill="#0b3d86" font-family="sans-serif" font-weight="700">Export Your Data  ›</text>
+        </svg>
+        <div><span class="br">1</span><b>Otvori Garmin nalog na računaru</b><br>
+          Prijavi se na <a href="https://www.garmin.com/account/datamanagement/" target="_blank" rel="noopener">garmin.com/account/datamanagement</a>
+          (ili u Garmin Connect: <span class="putanja">Account Settings › Data Management</span>) i klikni <span class="putanja">Export Your Data</span>.</div>
+      </li>
+      <li>
+        <svg viewBox="0 0 260 150" role="img" aria-label="Dugme Request Data Export">
+          <rect width="260" height="150" fill="#fff"/>
+          <text x="20" y="34" font-size="13" fill="#111" font-family="sans-serif" font-weight="700">Export Your Data</text>
+          <rect x="20" y="46" width="200" height="8" rx="4" fill="#e3e3e3"/><rect x="20" y="60" width="170" height="8" rx="4" fill="#e3e3e3"/>
+          <rect x="20" y="86" width="150" height="34" rx="6" fill="#1565d8"/><text x="32" y="108" font-size="11.5" fill="#fff" font-family="sans-serif" font-weight="700">Request Data Export</text>
+          <path d="M190 128 l-12 -14 l4 0 l-3 -8 l4 -1 l3 8 l3 -3z" fill="#111" stroke="#fff" stroke-width="1"/>
+        </svg>
+        <div><span class="br">2</span><b>Klikni „Request Data Export”</b><br>Garmin pakuje sve tvoje podatke. To traje od par sati do 2 dana (kod velikih naloga i duže).</div>
+      </li>
+      <li>
+        <svg viewBox="0 0 260 150" role="img" aria-label="Mejl sa linkom za preuzimanje">
+          <rect width="260" height="150" fill="#fff"/>
+          <rect x="30" y="30" width="200" height="100" rx="8" fill="#f7f7f7" stroke="#ccc"/><path d="M30 38 l100 52 l100 -52" fill="none" stroke="#bbb" stroke-width="2"/>
+          <rect x="70" y="92" width="120" height="26" rx="5" fill="#1565d8"/><text x="84" y="109" font-size="11" fill="#fff" font-family="sans-serif" font-weight="700">⬇ Download</text>
+          <text x="30" y="22" font-size="11" fill="#333" font-family="sans-serif">Your Garmin data is ready</text>
+        </svg>
+        <div><span class="br">3</span><b>Stiže mejl sa linkom</b><br>Klikni link u mejlu i sačuvaj <b>zip fajl</b> (ime je obično dugačak broj, npr. <span class="putanja">1a2b3c….zip</span>). Ne moraš ga raspakovati.</div>
+      </li>
+      <li>
+        <svg viewBox="0 0 260 150" role="img" aria-label="Prevlačenje zip fajla na stranicu">
+          <rect width="260" height="150" fill="#fff"/>
+          <rect x="60" y="56" width="180" height="80" rx="10" fill="#e8f0fc" stroke="#1565d8" stroke-width="2.5" stroke-dasharray="7 5"/>
+          <text x="98" y="104" font-size="11" fill="#0b3d86" font-family="sans-serif" font-weight="700">Prevuci ovde</text>
+          <rect x="16" y="14" width="44" height="54" rx="4" fill="#ffd27a" stroke="#c89220"/><rect x="32" y="14" width="12" height="54" fill="#f2b84b"/><text x="25" y="80" font-size="9" fill="#555" font-family="sans-serif">.zip</text>
+          <path d="M66 46 C 100 40, 120 60, 130 84" fill="none" stroke="#1565d8" stroke-width="3" marker-end="url(#strela)"/>
+          <defs><marker id="strela" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8z" fill="#1565d8"/></marker></defs>
+        </svg>
+        <div><span class="br">4</span><b>Prevuci zip na ovu stranicu</b><br>U plavo polje gore, ili klikni „Izaberi fajl”. Za par sekundi do par minuta (zavisi od broja aktivnosti) vidiš rekorde.</div>
+      </li>
+    </ol>
+    <p style="font-size:17px;color:var(--sivo)"><b>Brže, za jedno plivanje:</b> u Garmin Connect-u otvori plivanje, klikni ⚙ (zupčanik) › <span class="putanja">Export Original</span> i prevuci taj zip ovde. Može i više takvih fajlova odjednom.</p>
+  </details>
+
+  <footer>
+    <details>
+      <summary>Kako se računa?</summary>
+      <ul>
+        <li><b>Rekord</b> = najbrži niz <b>uzastopnih aktivnih dužina istog stila</b>. Pauza prekida niz. Vežbe (drill) i mešane dužine se ne računaju.</li>
+        <li><b>Mešovito</b> = delfin, leđno, prsno, slobodno, isti broj dužina, tim redom (npr. 100 m u bazenu od 25 m = po jedna dužina).</li>
+        <li><b>Distance</b> 50, 100, 200, 400, 800, 1500 m. Broj dužina = distanca / dužina bazena; ako nije ceo broj (npr. bazen 21 m), ta distanca se preskače.</li>
+        <li>Svaka dužina bazena (20, 25, 50 m, 25 yd…) je posebna tabela. Dužina bazena se uzima iz Garmin Connect-a ako je u izvozu (tako važe i naknadne izmene), inače sa sata. „Export Original” sadrži samo ono što je sat zabeležio, pa ako si dužinu bazena kasnije menjao u Connect-u, ispravi je ovde ručno.</li>
+        <li><b>Sumnjiva dužina</b> = kraća od 70% uobičajenog vremena tog stila u tom plivanju (ako u plivanju ima manje od 4 dužine tog stila, poredi se sa svim tvojim plivanjima u bazenu iste dužine) ili brža od svetskog rekorda. To su obično lažni okreti ili pogrešno prepoznat stil. Nizovi sa sumnjivom dužinom ne ulaze u rekord, ali se sivo vidi i vreme „po Garminu”.</li>
+        <li>Vreme svake dužine se zaokružuje na stotinke, a rekord je zbir tih vremena.</li>
+      </ul>
+    </details>
+    <p>Radi potpuno u tvom browseru (koristi zvanični Garmin FIT SDK). Ispravke dužine bazena pamte se samo na ovom uređaju.</p>
+  </footer>
+</main>
+
+<dialog id="detalji" aria-label="Detalji rekorda">
+  <div id="detalji-sadrzaj"></div>
+  <div class="zatvori"><button id="zatvori" class="glavno">Zatvori</button></div>
+</dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>

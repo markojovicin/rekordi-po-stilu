@@ -22,3 +22,10 @@ FIT se čita zvaničnim [Garmin FIT JavaScript SDK](https://www.npmjs.com/packag
 
 ## Licence
 Kod ove aplikacije: MIT (vidi `LICENSE`). `worker.js` sadrži Garmin FIT SDK, koji je pod Garminovom [FIT Protocol License](https://developer.garmin.com/fit/download/); zip.js je pod BSD-3-Clause licencom.
+
+## Chrome ekstenzija
+`extension/` – ista aplikacija kao Chrome ekstenzija koja plivanja čita direktno iz Garmin Connect-a dok si prijavljen (bez izvoza).
+Klik na ikonicu na connect.garmin.com: ekstenzija koristi postojeću sesiju (kolačići + `connect-csrf-token`), čita listu aktivnosti (`/gc-api/activitylist-service/...`, rezerva `/proxy/...`), preuzima originalne FIT fajlove plivanja u bazenu (`/download-service/files/activity/{id}`), pamti ih lokalno (sledeći put samo nova) i otvara stranicu sa rekordima. Dužina bazena iz Connect liste. Podaci idu samo između browsera i Garmin-a.
+- Izvor: `src/garmin.js`, `extension/src/` (manifest, background, ikone). Gotov paket: `extension/rekordi-po-stilu-ekstenzija.zip` (`npm run build`).
+- Probna instalacija: raspakuj zip, `chrome://extensions` › uključi Developer mode › Load unpacked › izaberi raspakovani folder.
+- Garmin web API nije zvaničan i može da se promeni.

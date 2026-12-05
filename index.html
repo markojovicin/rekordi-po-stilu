@@ -30,6 +30,14 @@ body.ucitano #zona{padding:12px 16px;display:flex;align-items:center;justify-con
 body.ucitano #zona>div:first-child,body.ucitano #zona .malo{display:none}
 body.ucitano #zona .veliko{font-size:17px;margin:0}
 body.ucitano #zona .dugme{margin:0;padding:8px 16px;font-size:16px}
+.samo-ext{display:none}
+body.ekstenzija .samo-ext{display:block!important}
+body.ekstenzija span.samo-ext{display:inline!important}
+body.ekstenzija .samo-web{display:none!important}
+.ext-kutija{background:var(--plava-svetla);border-radius:14px;padding:18px 20px;margin:0 0 22px}
+.ext-kutija ol{margin:8px 0 12px;padding-left:24px}
+#ext-vreme{color:var(--sivo);font-size:15px;margin-top:8px}
+body.ucitano .ext-kutija ol{display:none}
 body.ucitano .uvod,body.ucitano .privatnost{display:none}
 #cudni{margin:0 0 24px}
 #cudni h3{font-size:20px;margin:0 0 6px}
@@ -121,7 +129,18 @@ footer details summary{cursor:pointer;font-weight:600}
 <main>
   <h1>Tvoji plivački rekordi po stilu</h1>
   <p class="uvod">Prevuci Garmin izvoz u plavo polje i odmah vidi najbrža vremena za slobodno, leđno, prsno, delfin i mešovito, od 50 do 1500 m.</p>
-  <div class="privatnost">🔒 Bez prijave i instalacije. Fajl ostaje na tvom uređaju, ništa se ne šalje.</div>
+  <div class="privatnost"><span class="samo-web">🔒 Bez prijave i instalacije. Fajl ostaje na tvom uređaju, ništa se ne šalje.</span><span class="samo-ext" style="display:none">🔒 Podaci idu samo između tvog browsera i Garmin-a. Ništa se ne šalje nikome drugom.</span></div>
+
+  <div class="samo-ext ext-kutija">
+    <b>Učitaj plivanja direktno iz Garmin Connect-a</b>
+    <ol>
+      <li>Otvori Garmin Connect i prijavi se.</li>
+      <li>Klikni ikonicu 🏊 <b>Rekordi po stilu</b> gore desno u Chrome-u (ako je ne vidiš, klikni 🧩 pa je zakači).</li>
+      <li>Sačekaj da se plivanja učitaju; rekordi se otvore sami.</li>
+    </ol>
+    <button id="otvori-garmin" class="glavno">Otvori Garmin Connect</button>
+    <div id="ext-vreme"></div>
+  </div>
 
   <div id="zona" tabindex="0" role="button" aria-label="Izaberi ili prevuci Garmin fajl">
     <div style="font-size:48px">📦</div>
@@ -150,7 +169,7 @@ footer details summary{cursor:pointer;font-weight:600}
     </details>
   </section>
 
-  <details class="uputstvo" id="uputstvo" open>
+  <details class="uputstvo samo-web" id="uputstvo" open>
     <summary>Kako da dobiješ Garmin izvoz (5 minuta posla + čekanje mejla)</summary>
     <ol class="koraci">
       <li>

@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Rekordi po stilu – plivanje",
+  "short_name": "Rekordi po stilu",
+  "version": "1.0.0",
+  "description": "Plivački rekordi po stilu i distanci iz tvog Garmin Connect naloga. Sve se računa u tvom browseru.",
+  "action": { "default_title": "Rekordi po stilu", "default_icon": { "16": "ikone/16.png", "32": "ikone/32.png", "48": "ikone/48.png", "128": "ikone/128.png" } },
+  "icons": { "16": "ikone/16.png", "32": "ikone/32.png", "48": "ikone/48.png", "128": "ikone/128.png" },
+  "background": { "service_worker": "background.js" },
+  "permissions": ["scripting", "storage", "unlimitedStorage"],
+  "host_permissions": ["https://connect.garmin.com/*"]
+}
