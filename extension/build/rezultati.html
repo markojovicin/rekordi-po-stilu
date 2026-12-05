@@ -134,6 +134,15 @@ ol.duzine .r{display:block;font-size:13px;font-weight:400}
 #editor-lista .red.sumnjiva{background:#fdecea}
 #editor-lista .red.sumnjiva .vr{color:var(--crveno);font-weight:700}
 #editor-lista .red.izmenjena .nap{color:var(--plava2)}
+#editor-lista .red{grid-template-columns:28px 40px 112px 1fr auto}
+#editor-lista .red .potvrdi{padding:5px 10px;font-size:14px;background:#e6f4ea;color:#1e6b34;font-weight:600}
+#editor-lista .red.potvrdjena .nap{color:#1e6b34}
+.rek thead th small.stv{display:block;font-weight:400;font-size:12px;color:var(--sivo)}
+#masovno{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#fafafa;border-radius:12px;padding:12px;margin:8px 0}
+#masovno select,#masovno input{font:inherit;padding:7px;border:1px solid var(--linija);border-radius:8px;background:#fff}
+#masovno input[type=number]{width:100px}
+#masovno input.lose{border-color:var(--crveno)}
+.napomena-bazen{color:var(--sivo);font-size:15px;margin:-4px 0 10px}
 #editor-lista .red.istaknut{box-shadow:inset 4px 0 0 var(--plava)}
 #editor-lista .red.pauza{cursor:default;color:var(--sivo);font-size:15px;padding:2px 8px}
 #editor-lista .red.pauza .pz{grid-column:3/-1}
@@ -141,7 +150,7 @@ ol.duzine .r{display:block;font-size:13px;font-weight:400}
 #ed-pomoc{color:var(--sivo);font-size:15px}
 .ed-akcije{display:flex;flex-wrap:wrap;gap:10px}
 button:disabled{opacity:.45;cursor:not-allowed}
-@media (max-width:480px){.ed-dno{padding:10px 12px 12px;gap:8px}.ed-dno button{padding:9px 12px;font-size:16px}#ed-pomoc{font-size:13px}.ed-glava{padding:14px 14px 8px}#editor-lista{padding:4px 6px}#editor-lista .red{grid-template-columns:24px 30px 96px 1fr;gap:6px;padding:5px 4px}}
+@media (max-width:480px){.ed-dno{padding:10px 12px 12px;gap:8px}.ed-dno button{padding:9px 12px;font-size:16px}#ed-pomoc{font-size:13px}.ed-glava{padding:14px 14px 8px}#editor-lista{padding:4px 6px}#editor-lista .red{grid-template-columns:24px 30px 96px 1fr;gap:6px;padding:5px 4px}#editor-lista .red .potvrdi{grid-column:3/-1;justify-self:start}}
 button.uredi{background:var(--plava-svetla);color:#0b3d86;padding:9px 14px}
 .oznaka-isp{color:var(--plava2);font-weight:600;font-size:15px}
 footer{color:var(--sivo);font-size:15px;margin-top:40px;border-top:1px solid var(--linija);padding-top:14px}
@@ -197,6 +206,7 @@ footer details summary{cursor:pointer;font-weight:600}
     <div id="cudni" hidden><h3>Plivanja u bazenu neobične dužine</h3><ul class="lista"></ul></div>
     <details id="plivanja">
       <summary>Sva plivanja i ispravka dužine bazena</summary>
+      <div id="masovno"></div>
       <ul id="lista-plivanja" class="lista"></ul>
     </details>
   </section>
@@ -264,7 +274,8 @@ footer details summary{cursor:pointer;font-weight:600}
         <li>Svaka dužina bazena (20, 25, 50 m, 25 yd…) je posebna tabela. Dužina bazena se uzima iz Garmin Connect-a ako je u izvozu (tako važe i naknadne izmene), inače sa sata. „Export Original” sadrži samo ono što je sat zabeležio, pa ako si dužinu bazena kasnije menjao u Connect-u, ispravi je ovde ručno.</li>
         <li><b>Sumnjiva dužina</b> = kraća od 70% uobičajenog vremena tog stila u tom plivanju (ako u plivanju ima manje od 4 dužine tog stila, poredi se sa svim tvojim plivanjima u bazenu iste dužine) ili brža od svetskog rekorda. To su obično lažni okreti ili pogrešno prepoznat stil. Nizovi sa sumnjivom dužinom ne ulaze u rekord, ali se sivo vidi i vreme „po Garminu”.</li>
         <li>Vreme svake dužine se zaokružuje na stotinke, a rekord je zbir tih vremena.</li>
-        <li><b>Ručne ispravke:</b> kod svakog plivanja „✏️ Uredi dužine”. <i>Spoji</i> kad je sat od jedne dužine napravio dve (lažni okret), <i>Podeli</i> kad je dve dužine računao kao jednu (propušten okret); možeš da menjaš i vreme i stil. Ispravke se pamte samo u ovom browseru.</li>
+        <li><b>Ručne ispravke:</b> kod svakog plivanja „✏️ Uredi dužine”. <i>Spoji</i> kad je sat od jedne dužine napravio dve (lažni okret), <i>Podeli</i> kad je dve dužine računao kao jednu (propušten okret); možeš da menjaš i vreme i stil. Ako je kratka dužina stvarna (sprint), klikni „✓ stvarna dužina” i više se ne smatra sumnjivom. Ispravke se pamte samo u ovom browseru.</li>
+        <li><b>Bazen malo drugačije dužine</b> (do 3% od 20, 25 ili 50 m, npr. 20,5 m po širini olimpijskog bazena): distance su približne, broji se isti broj dužina kao u standardnom bazenu, a ispod distance piše stvarna (npr. 100 m = 102,5 m).</li>
       </ul>
     </details>
     <p>Radi potpuno u tvom browseru (koristi zvanični Garmin FIT SDK). Ispravke dužine bazena pamte se samo na ovom uređaju.</p>

@@ -1,4 +1,4 @@
-import { izracunajRekorde, oznaciSumnjive, medijaneBazena, formatVreme, oznakaBazena, jeUobicajenBazen,
+import { blizuStandarda, izracunajRekorde, oznaciSumnjive, medijaneBazena, formatVreme, oznakaBazena, jeUobicajenBazen,
   STILOVI, NAZIV_STILA, DISTANCE, YARD } from './core.js';
 
 const $ = s => document.querySelector(s);
@@ -110,7 +110,7 @@ function crtaj() {
     const dist = DISTANCE.filter(d => STILOVI.some(s => g.rekordi[s]?.[d]));
     const stilovi = STILOVI.filter(s => g.rekordi[s]);
     const tabela = el('table', { class: 'rek' },
-      el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, 'Stil'), dist.map(d => el('th', { scope: 'col' }, `${d} m`)))),
+      el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, 'Stil'), dist.map(d => el('th', { scope: 'col' }, `${d} m`, g.priblizno?.[d] ? el('small', { class: 'stv' }, `stvarno ${String(g.priblizno[d]).replace('.', ',')} m`) : null)))),
       el('tbody', {}, stilovi.map(s => el('tr', {}, el('th', { scope: 'row' }, NAZIV_STILA[s]),
         dist.map(d => {
           const r = g.rekordi[s]?.[d];
@@ -125,6 +125,7 @@ function crtaj() {
     );
     kont.append(el('section', { class: 'bazen' },
       el('h3', {}, `Bazen ${oznaka}`, el('span', { class: 'broj' }, ` • ${plivanjaTxt(g.brojPlivanja)}`)),
+      g.priblizno ? el('p', { class: 'napomena-bazen' }, `Bazen nije standardne dužine, pa su distance približne: broji se isti broj dužina kao u bazenu od ${blizuStandarda(g.bazen, g.jedinica)} m, a ispod svake distance piše stvarna.`) : null,
       el('div', { class: 'skrol' }, tabela)));
   }
   crtajPlivanja();
@@ -132,6 +133,7 @@ function crtaj() {
 
 function crtajPlivanja() {
   const lista = $('#lista-plivanja'); lista.replaceChildren();
+  crtajMasovno();
   const cudna = rezultat.ulazi.filter(p => p.bazen && !jeUobicajenBazen(p.bazen, p.jedinica));
   const upoz = $('#upozorenje');
   upoz.replaceChildren();
@@ -174,6 +176,27 @@ function crtajPlivanja() {
   }
 }
 
+function crtajMasovno() {
+  const box = $('#masovno'); box.replaceChildren();
+  const kat = {};
+  for (const p of rezultat.ulazi) if (p.bazen) (kat[oznakaBazena(p.bazen, p.jedinica)] ||= []).push(p);
+  const izbor = el('select', { 'aria-label': 'Bazen' }, Object.entries(kat).sort((a, b) => b[1].length - a[1].length).map(([k, v]) => el('option', { value: k }, `${k} (${plivanjaTxt(v.length)})`)));
+  const od = el('input', { type: 'date', 'aria-label': 'Od datuma' });
+  const nova = el('input', { type: 'number', inputmode: 'decimal', min: '5', max: '200', step: '0.5', placeholder: 'npr. 20.5', 'aria-label': 'Nova dužina bazena' });
+  const jed = el('select', { 'aria-label': 'Jedinica' }, el('option', { value: 'm' }, 'm'), el('option', { value: 'yd' }, 'yd'));
+  const primeni = () => {
+    const v = parseFloat(String(nova.value).replace(',', '.'));
+    if (!(v >= 5 && v <= 200)) { nova.classList.add('lose'); return; }
+    const odT = od.value ? Date.parse(od.value) : 0;
+    let n = 0;
+    for (const p of kat[izbor.value] || []) if (!odT || (p.start && +p.start >= odT)) { ispravke[p.kljuc] = { vrednost: v, jedinica: jed.value }; n++; }
+    localStorage.setItem(KLJUC_ISPRAVKI, JSON.stringify(ispravke));
+    porukaIsp(`Dužina bazena promenjena za ${plivanjaTxt(n)}.`);
+    preracunaj();
+  };
+  box.append(el('b', {}, 'Promeni dužinu za više plivanja odjednom: '), izbor, ' od datuma ', od, ' → ', nova, jed, el('button', { onclick: primeni }, 'Primeni'));
+}
+
 function detalji(oznaka, stil, dist, r) {
   const dlg = $('#detalji');
   const sadrzaj = $('#detalji-sadrzaj'); sadrzaj.replaceChildren();
@@ -213,7 +236,7 @@ function citajVreme(t) {
 function otvoriEditor(kljuc, od = null, n = 0) {
   const u = rezultat.ulazi.find(x => x.kljuc === kljuc);
   if (!u) return;
-  ed = { kljuc, u, duzine: u.duzine.map(d => ({ aktivna: d.aktivna, stil: d.stil, t: d.t, ...(d.izmena ? { izmena: true, napomena: d.napomena } : {}) })), oznacene: new Set(), istakni: od == null ? null : [od, od + n - 1] };
+  ed = { kljuc, u, duzine: u.duzine.map(d => ({ aktivna: d.aktivna, stil: d.stil, t: d.t, ...(d.izmena ? { izmena: true, napomena: d.napomena } : {}), ...(d.potvrdjena ? { potvrdjena: true } : {}) })), oznacene: new Set(), istakni: od == null ? null : [od, od + n - 1] };
   crtajEditor();
   $('#editor').showModal();
   if (od != null) $('#editor .red.istaknut')?.scrollIntoView({ block: 'center' });
@@ -247,9 +270,12 @@ function crtajEditor() {
     const st = el('select', { 'aria-label': `Stil dužine ${br}` }, STIL_OPCIJE.map(([v, n]) => el('option', { value: v }, n)));
     st.value = STIL_OPCIJE.some(o => o[0] === x.stil) ? x.stil : 'drill';
     st.addEventListener('change', () => { ed.duzine[i].stil = st.value; ed.duzine[i].izmena = true; ed.duzine[i].napomena = 'stil ručno promenjen'; crtajEditor(); });
-    lista.append(el('label', { class: 'red' + (x.sumnjiva ? ' sumnjiva' : '') + (ist ? ' istaknut' : '') + (ed.duzine[i].izmena ? ' izmenjena' : '') },
-      cb, el('span', { class: 'br' }, br + '.'), vr, st,
-      el('span', { class: 'nap' }, [x.sumnjiva ? '⚠️ ' + x.razlog : '', ed.duzine[i].izmena ? '✏️ ' + (ed.duzine[i].napomena || 'izmenjeno') : ''].filter(Boolean).join(' • '))));
+    const potvrdi = (x.sumnjiva || ed.duzine[i].potvrdjena) ? el('button', { class: 'potvrdi', type: 'button', title: 'Dužina je stvarna (npr. sprint), nije greška sata',
+      onclick: e => { e.preventDefault(); const dd = ed.duzine[i]; if (dd.potvrdjena) delete dd.potvrdjena; else dd.potvrdjena = true; crtajEditor(); } },
+      ed.duzine[i].potvrdjena ? '↩ poništi potvrdu' : '✓ stvarna dužina') : null;
+    lista.append(el('label', { class: 'red' + (x.sumnjiva ? ' sumnjiva' : '') + (ist ? ' istaknut' : '') + (ed.duzine[i].izmena ? ' izmenjena' : '') + (ed.duzine[i].potvrdjena ? ' potvrdjena' : '') },
+      cb, el('span', { class: 'br' }, br + '.'), vr, st, potvrdi,
+      el('span', { class: 'nap' }, [x.sumnjiva ? '⚠️ ' + x.razlog : '', ed.duzine[i].potvrdjena ? '✓ potvrđeno kao stvarna dužina' : '', ed.duzine[i].izmena ? '✏️ ' + (ed.duzine[i].napomena || 'izmenjeno') : ''].filter(Boolean).join(' • '))));
   });
   osveziDugmad();
 }
@@ -281,8 +307,8 @@ $('#ed-original').addEventListener('click', () => {
 });
 $('#ed-otkazi').addEventListener('click', () => $('#editor').close());
 $('#ed-sacuvaj').addEventListener('click', () => {
-  const orig = JSON.stringify(ed.u.original.map(d => [d.aktivna, d.stil, d.t]));
-  const nove = JSON.stringify(ed.duzine.map(d => [d.aktivna, d.stil, d.t]));
+  const orig = JSON.stringify(ed.u.original.map(d => [d.aktivna, d.stil, d.t, !!d.potvrdjena]));
+  const nove = JSON.stringify(ed.duzine.map(d => [d.aktivna, d.stil, d.t, !!d.potvrdjena]));
   if (orig === nove) delete ispravkeDuzina[ed.kljuc]; else ispravkeDuzina[ed.kljuc] = ed.duzine;
   sacuvajIspravkeDuzina();
   $('#editor').close();
@@ -292,9 +318,9 @@ $('#ed-sacuvaj').addEventListener('click', () => {
 // ---------- Uvoz / izvoz ispravki dužina (JSON) ----------
 const porukaIsp = t => { const e = $('#isp-poruka'); e.textContent = t; e.hidden = !t; };
 $('#izvezi-isp').addEventListener('click', () => {
-  const n = Object.keys(ispravkeDuzina).length;
-  if (!n) { porukaIsp('Još nemaš nijednu ispravku dužina za izvoz.'); return; }
-  const blob = new Blob([JSON.stringify({ format: 'rekordi-po-stilu-ispravke', verzija: 1, napravljeno: new Date().toISOString(), ispravke: ispravkeDuzina })], { type: 'application/json' });
+  const n = new Set([...Object.keys(ispravkeDuzina), ...Object.keys(ispravke)]).size;
+  if (!n) { porukaIsp('Još nemaš nijednu ispravku za izvoz.'); return; }
+  const blob = new Blob([JSON.stringify({ format: 'rekordi-po-stilu-ispravke', verzija: 1, napravljeno: new Date().toISOString(), ispravke: ispravkeDuzina, bazeni: ispravke })], { type: 'application/json' });
   const a = el('a', { href: URL.createObjectURL(blob), download: 'ispravke-plivanja.json' }); document.body.append(a); a.click(); a.remove();
   porukaIsp(`Sačuvano: ispravke za ${n} plivanja.`);
 });
@@ -304,16 +330,22 @@ $('#ulaz-isp').addEventListener('change', async () => {
   if (!f) return;
   try {
     const j = JSON.parse(await f.text());
-    if (j.format !== 'rekordi-po-stilu-ispravke' || !j.ispravke || typeof j.ispravke !== 'object') throw new Error('nije fajl sa ispravkama');
+    if (j.format !== 'rekordi-po-stilu-ispravke' || typeof j !== 'object' || (!j.ispravke && !j.bazeni)) throw new Error('nije fajl sa ispravkama');
+    let nb = 0;
+    for (const [k, v] of Object.entries(j.bazeni || {})) {
+      if (!v || !(+v.vrednost >= 5 && +v.vrednost <= 200)) continue;
+      ispravke[k] = { vrednost: +v.vrednost, jedinica: v.jedinica === 'yd' ? 'yd' : 'm' }; nb++;
+    }
+    if (nb) localStorage.setItem(KLJUC_ISPRAVKI, JSON.stringify(ispravke));
     let n = 0, nadjeno = 0;
     const kljucevi = new Set(plivanja.map(p => p.kljuc));
-    for (const [k, v] of Object.entries(j.ispravke)) {
+    for (const [k, v] of Object.entries(j.ispravke || {})) {
       if (!Array.isArray(v) || !v.every(d => typeof d.t === 'number' && typeof d.aktivna === 'boolean' && typeof d.stil === 'string')) continue;
-      ispravkeDuzina[k] = v.map(d => ({ aktivna: d.aktivna, stil: d.stil, t: d.t, ...(d.izmena ? { izmena: true, napomena: String(d.napomena || '') } : {}) }));
+      ispravkeDuzina[k] = v.map(d => ({ aktivna: d.aktivna, stil: d.stil, t: d.t, ...(d.izmena ? { izmena: true, napomena: String(d.napomena || '') } : {}), ...(d.potvrdjena ? { potvrdjena: true } : {}) }));
       n++; if (kljucevi.has(k)) nadjeno++;
     }
     sacuvajIspravkeDuzina();
-    porukaIsp(`Uvezene ispravke za ${n} plivanja` + (plivanja.length ? ` (${nadjeno} od njih je u učitanim podacima). Rekordi su preračunati; ispravljena plivanja imaju ✏️ u listi „Sva plivanja”.` : '. Primeniće se kad učitaš svoja plivanja.'));
+    porukaIsp(`Uvezene ispravke dužina za ${n} plivanja` + (nb ? ` i dužina bazena za ${nb}` : '') + (plivanja.length ? ` (${nadjeno} od njih je u učitanim podacima). Rekordi su preračunati; ispravljena plivanja imaju ✏️ u listi „Sva plivanja”.` : '. Primeniće se kad učitaš svoja plivanja.'));
     if (plivanja.length) preracunaj();
   } catch (e) { porukaIsp('Ovaj fajl ne mogu da uvezem: ' + e.message + '.'); }
 });

@@ -93,13 +93,23 @@ export function naStotinke(x) {
 
 /** Oznaka kategorije bazena, npr. "25 m" ili "25 yd". */
 export function oznakaBazena(metri, jedinica) {
-  if (jedinica === 'yd') return `${+(metri / YARD).toFixed(1)} yd`;
-  return `${+metri.toFixed(1)} m`;
+  if (jedinica === 'yd') return `${String(+(metri / YARD).toFixed(1)).replace('.', ',')} yd`;
+  return `${String(+metri.toFixed(1)).replace('.', ',')} m`;
 }
 
 export function jeUobicajenBazen(metri, jedinica) {
   if (jedinica === 'yd') return Math.abs(metri / YARD - 25) < 0.05;
-  return [20, 25, 33.33, 50].some(x => Math.abs(metri - x) < 0.05);
+  return [20, 25, 33.33, 50].some(x => Math.abs(metri - x) < 0.05) || !!blizuStandarda(metri, jedinica);
+}
+
+/** Bazen do 3% duži/kraći od standardnog (npr. 20,5 m po širini olimpijskog bazena): vraća standardnu dužinu u metrima. */
+export function blizuStandarda(metri, jedinica) {
+  if (jedinica === 'yd') return null;
+  for (const x of [20, 25, 50]) {
+    const r = Math.abs(metri - x) / x;
+    if (r > 1e-6 && r <= 0.03) return x;
+  }
+  return null;
 }
 
 function medijana(niz) {
@@ -131,7 +141,7 @@ export function oznaciSumnjive(duzine, bazen, medBazena = {}) {
   const med = {};
   for (const k in poStilu) med[k] = poStilu[k].length >= MIN_DUZINA_ZA_MEDIJANU ? medijana(poStilu[k]) : (medBazena[k] ?? medijana(poStilu[k]));
   return duzine.map(d => {
-    if (!d.aktivna || !FIT_STILOVI.has(d.stil)) return { ...d, sumnjiva: false };
+    if (!d.aktivna || !FIT_STILOVI.has(d.stil) || d.potvrdjena) return { ...d, sumnjiva: false };
     let razlog = null;
     if (d.t <= 0) razlog = 'vreme 0';
     else if (d.t < PRAG_MEDIJANE * med[d.stil]) razlog = `kraća od 70% uobičajenog vremena (${med[d.stil].toFixed(1)} s)`;
@@ -156,9 +166,12 @@ export function izracunajRekorde(plivanja) {
     grupa.brojPlivanja++;
     const d = oznaciSumnjive(p.duzine, p.bazen, mb[kat]);
     for (const dist of DISTANCE) {
-      const nf = dist / p.bazen;
+      let nf = dist / p.bazen, stvarna = null;
+      const std = blizuStandarda(p.bazen, p.jedinica);
+      if (std) { nf = dist / std; stvarna = Math.round((dist / std) * p.bazen * 10) / 10; } // približna distanca
       const n = Math.round(nf);
       if (n < 1 || Math.abs(nf - n) > 1e-6) continue;
+      if (stvarna) (grupa.priblizno ||= {})[dist] = stvarna;
       for (const stil of STILOVI) {
         if (stil === 'mesovito' && n % 4) continue;
         const k = stil === 'mesovito' ? n / 4 : 0;
