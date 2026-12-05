@@ -33,7 +33,8 @@ async function javi(poruka) { try { await chrome.runtime.sendMessage(poruka); } 
 async function ucitajIzGarmina() {
   let [tab] = await chrome.tabs.query({ url: 'https://connect.garmin.com/*' });
   if (!tab) {
-    await javi({ tip: 'napredak', tekst: 'Otvaram Garmin Connect…' });
+    const j = (await chrome.storage.local.get('lapform:jezik'))['lapform:jezik'] === 'sr';
+    await javi({ tip: 'napredak', tekst: j ? 'Otvaram Garmin Connect…' : 'Opening Garmin Connect…' });
     tab = await chrome.tabs.create({ url: 'https://connect.garmin.com/app/activities', active: false });
     await sacekajUcitavanje(tab.id);
     await new Promise(r => setTimeout(r, 1500));

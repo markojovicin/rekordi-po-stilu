@@ -142,11 +142,11 @@ export function oznaciSumnjive(duzine, bazen, medBazena = {}) {
   for (const k in poStilu) med[k] = poStilu[k].length >= MIN_DUZINA_ZA_MEDIJANU ? medijana(poStilu[k]) : (medBazena[k] ?? medijana(poStilu[k]));
   return duzine.map(d => {
     if (!d.aktivna || !FIT_STILOVI.has(d.stil) || d.potvrdjena) return { ...d, sumnjiva: false };
-    let razlog = null;
-    if (d.t <= 0) razlog = 'vreme 0';
-    else if (d.t < PRAG_MEDIJANE * med[d.stil]) razlog = `kraća od 70% uobičajenog vremena (${med[d.stil].toFixed(1)} s)`;
-    else if (bazen && bazen / d.t > MAX_BRZINA[d.stil]) razlog = 'brža od svetskog rekorda';
-    return { ...d, sumnjiva: !!razlog, razlog };
+    let razlog = null, kod = null;
+    if (d.t <= 0) { razlog = 'vreme 0'; kod = 'nula'; }
+    else if (d.t < PRAG_MEDIJANE * med[d.stil]) { razlog = `kraća od 70% uobičajenog vremena (${med[d.stil].toFixed(1)} s)`; kod = 'kratka'; }
+    else if (bazen && bazen / d.t > MAX_BRZINA[d.stil]) { razlog = 'brža od svetskog rekorda'; kod = 'brza'; }
+    return { ...d, sumnjiva: !!razlog, razlog, kod, med: med[d.stil] };
   });
 }
 const FIT_STILOVI = new Set(['slobodno', 'ledno', 'prsno', 'delfin']);

@@ -1,3 +1,11 @@
+# LAPFORM — Swim performance, decoded.
+
+Pool swimming personal bests for every stroke (incl. IM) and distance (50–1500 m) from Garmin FIT / ZIP data. Runs entirely in the browser (Garmin FIT SDK), nothing is uploaded. English + Serbian.
+
+Live: https://markojovicin.github.io/rekordi-po-stilu/
+
+_(Formerly „Rekordi po stilu”.)_
+
 # Rekordi po stilu
 
 Besplatna web aplikacija: prevuci Garmin izvoz (pun „Export Your Data” zip, „Export Original” zip ili .fit fajlove) i vidi svoje rekorde u plivanju u bazenu po stilu (slobodno, leđno, prsno, delfin, mešovito) i distanci (50–1500 m), posebno za svaku dužinu bazena.
