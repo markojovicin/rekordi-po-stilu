@@ -68,6 +68,7 @@ button:hover{background:#dedede}
 button.glavno{background:var(--plava);color:#fff}
 button.glavno:hover{background:var(--plava2)}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--plava);outline-offset:2px}
+#isp-poruka{background:var(--plava-svetla);color:#0b3d86;padding:12px 16px;border-radius:12px;margin:-8px 0 18px;font-weight:600}
 #upozorenje{background:var(--upoz-poz);color:var(--upoz);padding:14px 18px;border-radius:12px;margin:0 0 20px}
 .bazen{margin:0 0 30px}
 .bazen h3{font-size:26px;margin:0 0 10px}
@@ -185,7 +186,11 @@ footer details summary{cursor:pointer;font-weight:600}
     <div class="akcije">
       <button id="slika" class="glavno">📷 Preuzmi kao sliku</button>
       <button id="pdf">📄 Sačuvaj kao PDF</button>
+      <button id="uvezi-isp" title="Učitaj fajl sa ispravkama dužina">📥 Uvezi ispravke</button>
+      <button id="izvezi-isp" title="Sačuvaj svoje ispravke u fajl">📤 Izvezi ispravke</button>
+      <input id="ulaz-isp" type="file" accept=".json,application/json" hidden>
     </div>
+    <div id="isp-poruka" role="status" hidden></div>
     <div id="upozorenje" hidden></div>
     <div id="tabele"></div>
     <p class="legenda">Klikni na vreme da vidiš datum i vreme svake dužine. <span style="color:#9a9a9a">Sivo „Garmin”</span> = brže vreme koje bi se dobilo kad se računaju i sumnjive dužine (lažni okret, pogrešno brojanje).</p>
