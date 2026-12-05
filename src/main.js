@@ -236,7 +236,7 @@ function crtajKartice(oznaka) {
     const d = dists.includes(100) ? 100 : dists[0];
     const r = d && po[d];
     box.append(el('button', { class: 'stil-k' + (r ? '' : ' prazna'), type: 'button', style: `--c:${BOJA[s]}`, disabled: r ? null : '', onclick: r ? () => detalji(oznaka, s, d, r) : null },
-      el('span', { class: 'naz' }, stil(s)), el('span', { class: 'en' }, STIL_KOD[s]),
+      el('span', { class: 'naz' }, stil(s)), el('span', { class: 'en' }, jezik === 'sr' ? STIL_KOD[s] : (s === 'mesovito' ? 'INDIVIDUAL MEDLEY' : '\u00a0')),
       el('span', { class: 'vreme' }, r ? formatVreme(r.cist.vreme) : '—'),
       el('span', { class: 'meta' }, r ? `${d} m · ${datum(r.cist.start)}` + (dists.length > 1 ? ` · ${dists.length} PB` : '') : L('još nema rekorda', 'no record yet'))));
   }
