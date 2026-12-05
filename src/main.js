@@ -19,6 +19,10 @@ let plivanja = [];   // { kljuc, id, ime, naziv, start, bazenFit, bazenConnect, 
 let ispravke = {};
 try { ispravke = JSON.parse(localStorage.getItem(KLJUC_ISPRAVKI) || '{}'); } catch { ispravke = {}; }
 let rezultat = null;
+const KLJUC_DUZINA = 'rekordi-po-stilu:ispravke-duzina';
+let ispravkeDuzina = {};
+try { ispravkeDuzina = JSON.parse(localStorage.getItem(KLJUC_DUZINA) || '{}'); } catch { ispravkeDuzina = {}; }
+const sacuvajIspravkeDuzina = () => localStorage.setItem(KLJUC_DUZINA, JSON.stringify(ispravkeDuzina));
 
 // ---------- Učitavanje ----------
 const zona = $('#zona'), ulaz = $('#ulaz');
@@ -89,7 +93,7 @@ function bazenZa(p) {
 }
 
 function preracunaj() {
-  const ulazi = plivanja.map(p => ({ ...p, ...bazenZa(p) }));
+  const ulazi = plivanja.map(p => ({ ...p, ...bazenZa(p), original: p.duzine, duzine: ispravkeDuzina[p.kljuc] || p.duzine, ispravljeno: !!ispravkeDuzina[p.kljuc] }));
   rezultat = { rekordi: izracunajRekorde(ulazi), ulazi, med: medijaneBazena(ulazi) };
   crtaj();
 }
@@ -159,9 +163,11 @@ function crtajPlivanja() {
       };
       const vrati = ispravke[p.kljuc] ? el('button', { class: 'tekst', onclick: () => { delete ispravke[p.kljuc]; localStorage.setItem(KLJUC_ISPRAVKI, JSON.stringify(ispravke)); preracunaj(); } }, 'vrati') : null;
       return el('li', { class: cudan ? 'cudan' : '' },
-        el('div', { class: 'opis' }, el('b', {}, datum(p.start)), ' ', p.naziv || '', el('br'),
-          el('small', {}, `${akt} dužina • bazen ${oznakaBazena(p.bazen, p.jedinica)} (${p.izvor === 'ručno' ? 'ispravljeno ručno' : p.izvor === 'Connect' ? 'iz Garmin Connect-a' : 'sa sata'})`)),
-        el('div', { class: 'ispravka' }, inp, jed, el('button', { onclick: sacuvaj }, 'Ispravi'), vrati));
+        el('div', { class: 'opis' }, el('b', {}, datum(p.start)), ' ', p.naziv || '',
+          p.ispravljeno ? el('span', { class: 'oznaka-isp' }, ' ✏️ dužine ispravljene') : null, el('br'),
+        el('small', {}, `${akt} dužina • bazen ${oznakaBazena(p.bazen, p.jedinica)} (${p.izvor === 'ručno' ? 'ispravljeno ručno' : p.izvor === 'Connect' ? 'iz Garmin Connect-a' : 'sa sata'})`)),
+        el('div', { class: 'ispravka' }, inp, jed, el('button', { onclick: sacuvaj }, 'Ispravi'), vrati,
+          el('button', { class: 'uredi', onclick: () => otvoriEditor(p.kljuc) }, '✏️ Uredi dužine')));
     };
     lista.append(stavka());
     if (cudan) cudniUl.append(stavka());
@@ -182,7 +188,9 @@ function detalji(oznaka, stil, dist, r) {
       el('ol', { class: 'duzine' }, x.duzine.map(d => el('li', { class: d.sumnjiva ? 'sumnjiva' : '' },
         el('span', { class: 't' }, formatVreme(d.t)),
         stil === 'mesovito' ? el('span', { class: 's' }, NAZIV_STILA[d.stil]) : null,
-        d.sumnjiva ? el('span', { class: 'r' }, '⚠️ ' + d.razlog) : null))));
+        d.izmena ? el('span', { class: 's' }, '✏️') : null,
+        d.sumnjiva ? el('span', { class: 'r' }, '⚠️ ' + d.razlog) : null))),
+      el('button', { class: 'uredi', onclick: () => { dlg.close(); otvoriEditor(x.kljuc, x.od, x.duzine.length); } }, '✏️ Uredi dužine ovog plivanja'));
   };
   sadrzaj.append(blok('Rekord (bez sumnjivih dužina)', r.cist, false));
   if (r.garmin && (!r.cist || r.garmin.vreme < r.cist.vreme - 0.004)) sadrzaj.append(blok('Po Garminu (sa sumnjivim dužinama)', r.garmin, true));
@@ -190,6 +198,95 @@ function detalji(oznaka, stil, dist, r) {
 }
 $('#zatvori').addEventListener('click', () => $('#detalji').close());
 $('#detalji').addEventListener('click', e => { if (e.target.id === 'detalji') e.target.close(); });
+
+// ---------- Editor dužina (lažni okret / propušten okret / pogrešan stil) ----------
+const STIL_OPCIJE = [['slobodno', 'Slobodno'], ['ledno', 'Leđno'], ['prsno', 'Prsno'], ['delfin', 'Delfin'], ['drill', 'Vežba / mešano'], ['nepoznat', 'Nepoznat']];
+let ed = null; // { kljuc, duzine: [...], oznacene: Set, istakni: [od, do] }
+
+function citajVreme(t) {
+  const s = String(t).trim().replace(',', '.');
+  const m = s.match(/^(?:(\d+):)?(\d+(?:\.\d*)?)$/);
+  if (!m) return NaN;
+  return (m[1] ? +m[1] * 60 : 0) + +m[2];
+}
+
+function otvoriEditor(kljuc, od = null, n = 0) {
+  const u = rezultat.ulazi.find(x => x.kljuc === kljuc);
+  if (!u) return;
+  ed = { kljuc, u, duzine: u.duzine.map(d => ({ aktivna: d.aktivna, stil: d.stil, t: d.t, ...(d.izmena ? { izmena: true } : {}) })), oznacene: new Set(), istakni: od == null ? null : [od, od + n - 1] };
+  crtajEditor();
+  $('#editor').showModal();
+  if (od != null) $('#editor .red.istaknut')?.scrollIntoView({ block: 'center' });
+}
+
+function crtajEditor() {
+  const { u } = ed;
+  $('#editor-naslov').textContent = `${datum(u.start)} ${u.naziv || ''} • bazen ${oznakaBazena(u.bazen, u.jedinica)}`;
+  const d = oznaciSumnjive(ed.duzine, u.bazen, rezultat.med[oznakaBazena(u.bazen, u.jedinica)]);
+  const akt = ed.duzine.filter(x => x.aktivna);
+  $('#editor-zbir').textContent = `${akt.length} dužina = ${+(akt.length * (u.jedinica === 'yd' ? u.bazen / YARD : u.bazen)).toFixed(1)} ${u.jedinica} • ukupno plivanje ${formatVreme(akt.reduce((a, x) => a + x.t, 0))}` +
+    (d.some(x => x.sumnjiva) ? ` • ⚠️ ${d.filter(x => x.sumnjiva).length} sumnjivih` : '');
+  const lista = $('#editor-lista'); lista.replaceChildren();
+  let br = 0;
+  d.forEach((x, i) => {
+    const ist = ed.istakni && i >= ed.istakni[0] && i <= ed.istakni[1];
+    if (!x.aktivna) {
+      lista.append(el('div', { class: 'red pauza' + (ist ? ' istaknut' : '') }, el('span', { class: 'br' }, ''), el('span', { class: 'pz' }, `pauza ${formatVreme(x.t)}`)));
+      return;
+    }
+    br++;
+    const cb = el('input', { type: 'checkbox', 'aria-label': `Označi dužinu ${br}` });
+    cb.checked = ed.oznacene.has(i);
+    cb.addEventListener('change', () => { cb.checked ? ed.oznacene.add(i) : ed.oznacene.delete(i); osveziDugmad(); });
+    const vr = el('input', { class: 'vr', type: 'text', inputmode: 'decimal', value: formatVreme(x.t), 'aria-label': `Vreme dužine ${br}` });
+    vr.addEventListener('change', () => {
+      const t = citajVreme(vr.value);
+      if (!(t > 0 && t < 3600)) { vr.classList.add('lose'); return; }
+      ed.duzine[i].t = Math.round(t * 100) / 100; ed.duzine[i].izmena = true; crtajEditor();
+    });
+    const st = el('select', { 'aria-label': `Stil dužine ${br}` }, STIL_OPCIJE.map(([v, n]) => el('option', { value: v }, n)));
+    st.value = STIL_OPCIJE.some(o => o[0] === x.stil) ? x.stil : 'drill';
+    st.addEventListener('change', () => { ed.duzine[i].stil = st.value; ed.duzine[i].izmena = true; crtajEditor(); });
+    lista.append(el('label', { class: 'red' + (x.sumnjiva ? ' sumnjiva' : '') + (ist ? ' istaknut' : '') + (ed.duzine[i].izmena ? ' izmenjena' : '') },
+      cb, el('span', { class: 'br' }, br + '.'), vr, st,
+      el('span', { class: 'nap' }, x.sumnjiva ? '⚠️ ' + x.razlog : ed.duzine[i].izmena ? '✏️' : '')));
+  });
+  osveziDugmad();
+}
+
+function osveziDugmad() {
+  const sel = [...ed.oznacene].sort((a, b) => a - b);
+  const uzastopne = sel.length >= 2 && sel.every((v, k) => k === 0 || v === sel[k - 1] + 1) && sel.every(i => ed.duzine[i].aktivna);
+  $('#ed-spoji').disabled = !uzastopne;
+  $('#ed-podeli').disabled = !(sel.length === 1 && ed.duzine[sel[0]].aktivna);
+  $('#ed-pomoc').textContent = sel.length === 0 ? 'Označi dužine kvadratićem. Vreme i stil možeš i direktno da menjaš.'
+    : uzastopne ? `Spoji ${sel.length} dužine u jednu (lažni okret).` : sel.length === 1 ? 'Podeli ovu dužinu na dve (propušten okret).' : 'Za spajanje označi uzastopne dužine (bez pauze između).';
+}
+
+$('#ed-spoji').addEventListener('click', () => {
+  const sel = [...ed.oznacene].sort((a, b) => a - b);
+  const t = Math.round(sel.reduce((a, i) => a + ed.duzine[i].t, 0) * 100) / 100;
+  ed.duzine.splice(sel[0], sel.length, { aktivna: true, stil: ed.duzine[sel[0]].stil, t, izmena: true });
+  ed.oznacene.clear(); ed.istakni = null; crtajEditor();
+});
+$('#ed-podeli').addEventListener('click', () => {
+  const i = [...ed.oznacene][0], x = ed.duzine[i];
+  const a = Math.round(x.t * 50) / 100, b = Math.round((x.t - a) * 100) / 100;
+  ed.duzine.splice(i, 1, { aktivna: true, stil: x.stil, t: a, izmena: true }, { aktivna: true, stil: x.stil, t: b, izmena: true });
+  ed.oznacene.clear(); ed.istakni = null; crtajEditor();
+});
+$('#ed-original').addEventListener('click', () => {
+  ed.duzine = ed.u.original.map(d => ({ ...d })); ed.oznacene.clear(); crtajEditor();
+});
+$('#ed-otkazi').addEventListener('click', () => $('#editor').close());
+$('#ed-sacuvaj').addEventListener('click', () => {
+  const orig = JSON.stringify(ed.u.original.map(d => [d.aktivna, d.stil, d.t]));
+  const nove = JSON.stringify(ed.duzine.map(d => [d.aktivna, d.stil, d.t]));
+  if (orig === nove) delete ispravkeDuzina[ed.kljuc]; else ispravkeDuzina[ed.kljuc] = ed.duzine;
+  sacuvajIspravkeDuzina();
+  $('#editor').close();
+  preracunaj();
+});
 
 // ---------- Slika i PDF ----------
 $('#slika').addEventListener('click', async () => {

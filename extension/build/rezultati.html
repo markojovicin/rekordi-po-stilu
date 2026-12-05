@@ -115,6 +115,34 @@ ol.duzine .sumnjiva{color:var(--crveno);font-weight:600}
 ol.duzine .r{display:block;font-size:13px;font-weight:400}
 @media (max-width:480px){ol.duzine{columns:1}}
 .zatvori{display:flex;justify-content:flex-end;padding:0 22px 20px}
+#editor{max-width:min(640px,96vw);display:none;flex-direction:column;max-height:92vh}
+#editor[open]{display:flex}
+.ed-glava{padding:18px 20px 10px;border-bottom:1px solid #eee}
+.ed-glava h3{margin:0;font-size:22px}
+#editor-naslov{font-weight:600}
+#editor-zbir{color:var(--sivo);font-size:15px}
+#editor-lista{overflow:auto;padding:6px 12px;flex:1}
+#editor-lista .red{display:grid;grid-template-columns:28px 40px 112px 1fr;gap:8px;align-items:center;padding:6px 8px;border-radius:8px;cursor:pointer}
+#editor-lista .red .nap{grid-column:2/-1;font-size:13px;color:var(--crveno);margin-top:-4px}
+#editor-lista .red .nap:empty{display:none}
+#editor-lista .red input[type=checkbox]{width:22px;height:22px}
+#editor-lista .red .br{color:var(--sivo);text-align:right;font-variant-numeric:tabular-nums}
+#editor-lista .red .vr{font:inherit;font-variant-numeric:tabular-nums;width:100%;padding:6px 8px;border:1px solid var(--linija);border-radius:8px}
+#editor-lista .red .vr.lose{border-color:var(--crveno)}
+#editor-lista .red select{font:inherit;padding:6px;border:1px solid var(--linija);border-radius:8px;background:#fff;min-width:0}
+#editor-lista .red.sumnjiva{background:#fdecea}
+#editor-lista .red.sumnjiva .vr{color:var(--crveno);font-weight:700}
+#editor-lista .red.izmenjena .nap{color:var(--plava2)}
+#editor-lista .red.istaknut{box-shadow:inset 4px 0 0 var(--plava)}
+#editor-lista .red.pauza{cursor:default;color:var(--sivo);font-size:15px;padding:2px 8px}
+#editor-lista .red.pauza .pz{grid-column:3/-1}
+.ed-dno{border-top:1px solid #eee;padding:12px 20px 16px;display:flex;flex-direction:column;gap:10px}
+#ed-pomoc{color:var(--sivo);font-size:15px}
+.ed-akcije{display:flex;flex-wrap:wrap;gap:10px}
+button:disabled{opacity:.45;cursor:not-allowed}
+@media (max-width:480px){.ed-dno{padding:10px 12px 12px;gap:8px}.ed-dno button{padding:9px 12px;font-size:16px}#ed-pomoc{font-size:13px}.ed-glava{padding:14px 14px 8px}#editor-lista{padding:4px 6px}#editor-lista .red{grid-template-columns:24px 30px 96px 1fr;gap:6px;padding:5px 4px}}
+button.uredi{background:var(--plava-svetla);color:#0b3d86;padding:9px 14px}
+.oznaka-isp{color:var(--plava2);font-weight:600;font-size:15px}
 footer{color:var(--sivo);font-size:15px;margin-top:40px;border-top:1px solid var(--linija);padding-top:14px}
 footer details summary{cursor:pointer;font-weight:600}
 @media print{
@@ -231,6 +259,7 @@ footer details summary{cursor:pointer;font-weight:600}
         <li>Svaka dužina bazena (20, 25, 50 m, 25 yd…) je posebna tabela. Dužina bazena se uzima iz Garmin Connect-a ako je u izvozu (tako važe i naknadne izmene), inače sa sata. „Export Original” sadrži samo ono što je sat zabeležio, pa ako si dužinu bazena kasnije menjao u Connect-u, ispravi je ovde ručno.</li>
         <li><b>Sumnjiva dužina</b> = kraća od 70% uobičajenog vremena tog stila u tom plivanju (ako u plivanju ima manje od 4 dužine tog stila, poredi se sa svim tvojim plivanjima u bazenu iste dužine) ili brža od svetskog rekorda. To su obično lažni okreti ili pogrešno prepoznat stil. Nizovi sa sumnjivom dužinom ne ulaze u rekord, ali se sivo vidi i vreme „po Garminu”.</li>
         <li>Vreme svake dužine se zaokružuje na stotinke, a rekord je zbir tih vremena.</li>
+        <li><b>Ručne ispravke:</b> kod svakog plivanja „✏️ Uredi dužine”. <i>Spoji</i> kad je sat od jedne dužine napravio dve (lažni okret), <i>Podeli</i> kad je dve dužine računao kao jednu (propušten okret); možeš da menjaš i vreme i stil. Ispravke se pamte samo u ovom browseru.</li>
       </ul>
     </details>
     <p>Radi potpuno u tvom browseru (koristi zvanični Garmin FIT SDK). Ispravke dužine bazena pamte se samo na ovom uređaju.</p>
@@ -240,6 +269,26 @@ footer details summary{cursor:pointer;font-weight:600}
 <dialog id="detalji" aria-label="Detalji rekorda">
   <div id="detalji-sadrzaj"></div>
   <div class="zatvori"><button id="zatvori" class="glavno">Zatvori</button></div>
+</dialog>
+<dialog id="editor" aria-labelledby="editor-h">
+  <div class="ed-glava">
+    <h3 id="editor-h">✏️ Uredi dužine</h3>
+    <div id="editor-naslov"></div>
+    <div id="editor-zbir"></div>
+  </div>
+  <div id="editor-lista"></div>
+  <div class="ed-dno">
+    <div id="ed-pomoc"></div>
+    <div class="ed-akcije">
+      <button id="ed-spoji" disabled>⤵ Spoji označene</button>
+      <button id="ed-podeli" disabled>✂ Podeli na dve</button>
+      <button id="ed-original" class="tekst">Vrati original</button>
+    </div>
+    <div class="ed-akcije">
+      <button id="ed-sacuvaj" class="glavno">Sačuvaj i preračunaj</button>
+      <button id="ed-otkazi">Otkaži</button>
+    </div>
+  </div>
 </dialog>
 <script type="module" src="app.js"></script>
 </body>

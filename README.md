@@ -11,6 +11,7 @@ Besplatna web aplikacija: prevuci Garmin izvoz (pun „Export Your Data” zip, 
 - Sumnjiva dužina: kraća od 70% medijane tog stila u tom plivanju (ako ima manje od 4 dužine tog stila, medijana tog stila u svim plivanjima u bazenu iste dužine) ili brža od svetskog rekorda. Glavni rekord je bez nizova sa sumnjivim dužinama; rekord „po Garminu” (sa njima) prikazan je sivo.
 - Dužina bazena: iz Garmin Connect-a (`summarizedActivities.json` u punom izvozu), inače iz FIT fajla; može se ručno ispraviti (pamti se u localStorage).
 - Vreme dužine zaokruženo na stotinke; rekord je zbir.
+- Editor dužina: spoji (lažni okret), podeli (propušten okret), promeni vreme/stil; ispravke u localStorage (`rekordi-po-stilu:ispravke-duzina`), rekordi se preračunavaju.
 
 ## Razvoj
 `index.html` (stranica), `src/core.js` (logika), `src/worker.js` (čitanje zip/FIT u Web Workeru), `src/main.js` (prikaz).

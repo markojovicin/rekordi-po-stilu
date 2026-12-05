@@ -171,7 +171,7 @@ export function izracunajRekorde(plivanja) {
             zbir += x.t; if (x.sumnjiva) sumnjiv = true;
           }
           if (!ok) continue;
-          const kandidat = { vreme: zbir, start: p.start, id: p.id, ime: p.ime, duzine: d.slice(i, i + n), sumnjiv };
+          const kandidat = { vreme: zbir, start: p.start, id: p.id, ime: p.ime, kljuc: p.kljuc, od: i, duzine: d.slice(i, i + n), sumnjiv };
           const mesto = ((grupa.rekordi[stil] ||= {})[dist] ||= { garmin: null, cist: null });
           if (!mesto.garmin || zbir < mesto.garmin.vreme) mesto.garmin = kandidat;
           if (!sumnjiv && (!mesto.cist || zbir < mesto.cist.vreme)) mesto.cist = kandidat;
