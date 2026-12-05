@@ -19,6 +19,18 @@ let plivanja = [];   // { kljuc, id, ime, naziv, start, bazenFit, bazenConnect, 
 let ispravke = {};
 try { ispravke = JSON.parse(localStorage.getItem(KLJUC_ISPRAVKI) || '{}'); } catch { ispravke = {}; }
 let rezultat = null;
+// Trajna pravila: "kad Garmin kaže X m (od datuma), bazen je zapravo Y m" – važe i za buduća plivanja.
+const KLJUC_PRAVILA = 'rekordi-po-stilu:pravila-bazena';
+let pravila = [];
+try { pravila = JSON.parse(localStorage.getItem(KLJUC_PRAVILA) || '[]'); if (!Array.isArray(pravila)) pravila = []; } catch { pravila = []; }
+const sacuvajPravila = () => localStorage.setItem(KLJUC_PRAVILA, JSON.stringify(pravila));
+const ispravnoPravilo = r => r && +r.iz > 0 && +r.u >= 5 && +r.u <= 200;
+const normPravilo = r => ({ iz: +r.iz, jedinica: r.jedinica === 'yd' ? 'yd' : 'm', od: /^\d{4}-\d{2}-\d{2}$/.test(r.od || '') ? r.od : '', u: +r.u, uJedinica: r.uJedinica === 'yd' ? 'yd' : 'm' });
+function dodajPravilo(r) {
+  r = normPravilo(r);
+  pravila = pravila.filter(x => !(Math.abs(x.iz - r.iz) < 0.01 && x.jedinica === r.jedinica && x.od === r.od));
+  pravila.push(r); sacuvajPravila();
+}
 const KLJUC_DUZINA = 'rekordi-po-stilu:ispravke-duzina';
 let ispravkeDuzina = {};
 try { ispravkeDuzina = JSON.parse(localStorage.getItem(KLJUC_DUZINA) || '{}'); } catch { ispravkeDuzina = {}; }
@@ -88,6 +100,16 @@ function primi({ plivanja: nova, connect, greske, pregledano }) {
 function bazenZa(p) {
   const i = ispravke[p.kljuc];
   if (i) return { bazen: i.jedinica === 'yd' ? i.vrednost * YARD : i.vrednost, jedinica: i.jedinica, izvor: 'ručno' };
+  const g = garminBazen(p);
+  if (g.bazen) {
+    const gPrikaz = g.jedinica === 'yd' ? g.bazen / YARD : g.bazen;
+    const r = pravila.filter(x => x.jedinica === g.jedinica && Math.abs(x.iz - gPrikaz) < 0.05 && (!x.od || (p.start && +new Date(p.start) >= Date.parse(x.od))))
+      .sort((a, b) => (b.od || '').localeCompare(a.od || ''))[0];
+    if (r) return { bazen: r.uJedinica === 'yd' ? r.u * YARD : r.u, jedinica: r.uJedinica, izvor: 'pravilo' };
+  }
+  return g;
+}
+function garminBazen(p) {
   if (p.bazenConnect) return { bazen: p.bazenConnect, jedinica: p.jedinicaConnect || p.jedinica, izvor: 'Connect' };
   return { bazen: p.bazenFit, jedinica: p.jedinica, izvor: 'sat' };
 }
@@ -167,7 +189,7 @@ function crtajPlivanja() {
       return el('li', { class: cudan ? 'cudan' : '' },
         el('div', { class: 'opis' }, el('b', {}, datum(p.start)), ' ', p.naziv || '',
           p.ispravljeno ? el('span', { class: 'oznaka-isp' }, ' ✏️ dužine ispravljene') : null, el('br'),
-        el('small', {}, `${akt} dužina • bazen ${oznakaBazena(p.bazen, p.jedinica)} (${p.izvor === 'ručno' ? 'ispravljeno ručno' : p.izvor === 'Connect' ? 'iz Garmin Connect-a' : 'sa sata'})`)),
+        el('small', {}, `${akt} dužina • bazen ${oznakaBazena(p.bazen, p.jedinica)} (${p.izvor === 'ručno' ? 'ispravljeno ručno' : p.izvor === 'pravilo' ? 'po tvom pravilu za bazen' : p.izvor === 'Connect' ? 'iz Garmin Connect-a' : 'sa sata'})`)),
         el('div', { class: 'ispravka' }, inp, jed, el('button', { onclick: sacuvaj }, 'Ispravi'), vrati,
           el('button', { class: 'uredi', onclick: () => otvoriEditor(p.kljuc) }, '✏️ Uredi dužine')));
     };
@@ -179,22 +201,27 @@ function crtajPlivanja() {
 function crtajMasovno() {
   const box = $('#masovno'); box.replaceChildren();
   const kat = {};
-  for (const p of rezultat.ulazi) if (p.bazen) (kat[oznakaBazena(p.bazen, p.jedinica)] ||= []).push(p);
-  const izbor = el('select', { 'aria-label': 'Bazen' }, Object.entries(kat).sort((a, b) => b[1].length - a[1].length).map(([k, v]) => el('option', { value: k }, `${k} (${plivanjaTxt(v.length)})`)));
+  for (const p of rezultat.ulazi) { const g = garminBazen(p); if (g.bazen) (kat[oznakaBazena(g.bazen, g.jedinica)] ||= { g, n: 0 }).n++; }
+  const izbor = el('select', { 'aria-label': 'Bazen po Garmin-u' }, Object.entries(kat).sort((a, b) => b[1].n - a[1].n).map(([k, v]) => el('option', { value: k }, `${k} (${plivanjaTxt(v.n)})`)));
   const od = el('input', { type: 'date', 'aria-label': 'Od datuma' });
-  const nova = el('input', { type: 'number', inputmode: 'decimal', min: '5', max: '200', step: '0.5', placeholder: 'npr. 20.5', 'aria-label': 'Nova dužina bazena' });
+  const nova = el('input', { type: 'number', inputmode: 'decimal', min: '5', max: '200', step: '0.1', placeholder: 'npr. 20.5', 'aria-label': 'Stvarna dužina bazena' });
   const jed = el('select', { 'aria-label': 'Jedinica' }, el('option', { value: 'm' }, 'm'), el('option', { value: 'yd' }, 'yd'));
   const primeni = () => {
     const v = parseFloat(String(nova.value).replace(',', '.'));
     if (!(v >= 5 && v <= 200)) { nova.classList.add('lose'); return; }
-    const odT = od.value ? Date.parse(od.value) : 0;
-    let n = 0;
-    for (const p of kat[izbor.value] || []) if (!odT || (p.start && +p.start >= odT)) { ispravke[p.kljuc] = { vrednost: v, jedinica: jed.value }; n++; }
-    localStorage.setItem(KLJUC_ISPRAVKI, JSON.stringify(ispravke));
-    porukaIsp(`Dužina bazena promenjena za ${plivanjaTxt(n)}.`);
+    const { g } = kat[izbor.value];
+    dodajPravilo({ iz: +(g.jedinica === 'yd' ? g.bazen / YARD : g.bazen).toFixed(2), jedinica: g.jedinica, od: od.value, u: v, uJedinica: jed.value });
+    porukaIsp(`Zapamćeno: kad Garmin kaže ${izbor.value}${od.value ? ' (od ' + datum(od.value) + ')' : ''}, bazen je ${String(v).replace('.', ',')} ${jed.value}. Važi i za sva buduća plivanja.`);
     preracunaj();
   };
-  box.append(el('b', {}, 'Promeni dužinu za više plivanja odjednom: '), izbor, ' od datuma ', od, ' → ', nova, jed, el('button', { onclick: primeni }, 'Primeni'));
+  box.append(el('b', {}, 'Moji bazeni – kad Garmin kaže '), izbor, ' od datuma ', od, ' → stvarno ', nova, jed, el('button', { onclick: primeni }, 'Zapamti'));
+  if (pravila.length) {
+    const lista = el('div', { class: 'pravila' }, el('span', {}, 'Zapamćeno: '));
+    pravila.forEach((r, k) => lista.append(el('span', { class: 'pravilo' },
+      `Garmin ${String(r.iz).replace('.', ',')} ${r.jedinica}${r.od ? ' od ' + datum(r.od) : ''} → ${String(r.u).replace('.', ',')} ${r.uJedinica} `,
+      el('button', { class: 'tekst', title: 'Obriši pravilo', onclick: () => { pravila.splice(k, 1); sacuvajPravila(); preracunaj(); } }, '✕'))));
+    box.append(lista);
+  }
 }
 
 function detalji(oznaka, stil, dist, r) {
@@ -319,8 +346,8 @@ $('#ed-sacuvaj').addEventListener('click', () => {
 const porukaIsp = t => { const e = $('#isp-poruka'); e.textContent = t; e.hidden = !t; };
 $('#izvezi-isp').addEventListener('click', () => {
   const n = new Set([...Object.keys(ispravkeDuzina), ...Object.keys(ispravke)]).size;
-  if (!n) { porukaIsp('Još nemaš nijednu ispravku za izvoz.'); return; }
-  const blob = new Blob([JSON.stringify({ format: 'rekordi-po-stilu-ispravke', verzija: 1, napravljeno: new Date().toISOString(), ispravke: ispravkeDuzina, bazeni: ispravke })], { type: 'application/json' });
+  if (!n && !pravila.length) { porukaIsp('Još nemaš nijednu ispravku za izvoz.'); return; }
+  const blob = new Blob([JSON.stringify({ format: 'rekordi-po-stilu-ispravke', verzija: 1, napravljeno: new Date().toISOString(), ispravke: ispravkeDuzina, bazeni: ispravke, pravila })], { type: 'application/json' });
   const a = el('a', { href: URL.createObjectURL(blob), download: 'ispravke-plivanja.json' }); document.body.append(a); a.click(); a.remove();
   porukaIsp(`Sačuvano: ispravke za ${n} plivanja.`);
 });
@@ -330,13 +357,15 @@ $('#ulaz-isp').addEventListener('change', async () => {
   if (!f) return;
   try {
     const j = JSON.parse(await f.text());
-    if (j.format !== 'rekordi-po-stilu-ispravke' || typeof j !== 'object' || (!j.ispravke && !j.bazeni)) throw new Error('nije fajl sa ispravkama');
+    if (j.format !== 'rekordi-po-stilu-ispravke' || typeof j !== 'object' || (!j.ispravke && !j.bazeni && !j.pravila)) throw new Error('nije fajl sa ispravkama');
     let nb = 0;
     for (const [k, v] of Object.entries(j.bazeni || {})) {
       if (!v || !(+v.vrednost >= 5 && +v.vrednost <= 200)) continue;
       ispravke[k] = { vrednost: +v.vrednost, jedinica: v.jedinica === 'yd' ? 'yd' : 'm' }; nb++;
     }
     if (nb) localStorage.setItem(KLJUC_ISPRAVKI, JSON.stringify(ispravke));
+    let np = 0;
+    for (const r of Array.isArray(j.pravila) ? j.pravila : []) if (ispravnoPravilo(r)) { dodajPravilo(r); np++; }
     let n = 0, nadjeno = 0;
     const kljucevi = new Set(plivanja.map(p => p.kljuc));
     for (const [k, v] of Object.entries(j.ispravke || {})) {
@@ -345,7 +374,7 @@ $('#ulaz-isp').addEventListener('change', async () => {
       n++; if (kljucevi.has(k)) nadjeno++;
     }
     sacuvajIspravkeDuzina();
-    porukaIsp(`Uvezene ispravke dužina za ${n} plivanja` + (nb ? ` i dužina bazena za ${nb}` : '') + (plivanja.length ? ` (${nadjeno} od njih je u učitanim podacima). Rekordi su preračunati; ispravljena plivanja imaju ✏️ u listi „Sva plivanja”.` : '. Primeniće se kad učitaš svoja plivanja.'));
+    porukaIsp(`Uvezene ispravke dužina za ${n} plivanja` + (nb ? ` i dužina bazena za ${nb}` : '') + (np ? `, pravila za bazene: ${np}` : '') + (plivanja.length ? ` (${nadjeno} od njih je u učitanim podacima). Rekordi su preračunati; ispravljena plivanja imaju ✏️ u listi „Sva plivanja”.` : '. Primeniće se kad učitaš svoja plivanja.'));
     if (plivanja.length) preracunaj();
   } catch (e) { porukaIsp('Ovaj fajl ne mogu da uvezem: ' + e.message + '.'); }
 });
