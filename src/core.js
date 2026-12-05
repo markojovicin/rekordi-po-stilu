@@ -1,0 +1,191 @@
+// Logika za "Rekordi po stilu" – deli je aplikacija u browseru i test u Node-u.
+import { Decoder, Stream } from '@garmin/fitsdk';
+
+export const STILOVI = ['slobodno', 'ledno', 'prsno', 'delfin', 'mesovito'];
+export const NAZIV_STILA = { slobodno: 'Slobodno', ledno: 'Leđno', prsno: 'Prsno', delfin: 'Delfin', mesovito: 'Mešovito' };
+export const DISTANCE = [50, 100, 200, 400, 800, 1500];
+const FIT_U_STIL = { freestyle: 'slobodno', backstroke: 'ledno', breaststroke: 'prsno', butterfly: 'delfin' };
+const IM_REDOSLED = ['delfin', 'ledno', 'prsno', 'slobodno'];
+// Najveća brzina koja je ljudski moguća za jednu dužinu (m/s), malo iznad svetskih rekorda (50 m).
+const MAX_BRZINA = { slobodno: 2.5, delfin: 2.35, ledno: 2.2, prsno: 1.95 };
+export const PRAG_MEDIJANE = 0.7;
+export const YARD = 0.9144;
+
+/** Brza provera bez punog dekodiranja: da li je FIT plivanje u bazenu (sub_sport = lap_swimming)?
+ *  Prolazi kroz zapise i čita samo poruke sport (12) i session (18). */
+export function brzoJePlivanjeUBazenu(b) {
+  try {
+    if (b.length < 14) return false;
+    const hs = b[0];
+    if (b[8] !== 0x2e || b[9] !== 0x46 || b[10] !== 0x49 || b[11] !== 0x54) return false;
+    const dataSize = b[4] | (b[5] << 8) | (b[6] << 16) | (b[7] << 24);
+    const kraj = Math.min(b.length, hs + dataSize);
+    const defs = [];
+    let i = hs, nasao = false;
+    while (i < kraj) {
+      const h = b[i++];
+      if (h & 0x80) { // kompresovani timestamp
+        const d = defs[(h >> 5) & 3]; if (!d) return nasao;
+        if (d.cilj) { if (proveri(b, i, d)) return true; nasao = true; }
+        i += d.vel; continue;
+      }
+      const lok = h & 0x0f;
+      if (h & 0x40) { // definicija
+        const arch = b[i + 1];
+        const gmn = arch ? (b[i + 2] << 8) | b[i + 3] : b[i + 2] | (b[i + 3] << 8);
+        const nf = b[i + 4]; let p = i + 5, vel = 0; const polja = [];
+        for (let k = 0; k < nf; k++) { polja.push([b[p], vel]); vel += b[p + 1]; p += 3; }
+        if (h & 0x20) { const nd = b[p++]; for (let k = 0; k < nd; k++) { vel += b[p + 1]; p += 3; } }
+        defs[lok] = { gmn, vel, polja, cilj: gmn === 12 || gmn === 18 };
+        i = p; continue;
+      }
+      const d = defs[lok]; if (!d) return false;
+      if (d.cilj) { if (proveri(b, i, d)) return true; nasao = true; }
+      i += d.vel;
+    }
+    return false;
+  } catch { return true; } // u nedoumici: pun pregled
+}
+function proveri(b, i, d) {
+  const sub = d.gmn === 12 ? 1 : 6;
+  for (const [num, off] of d.polja) if (num === sub) return b[i + off] === 17;
+  return false;
+}
+
+/** Pročita FIT bajtove. Vraća null ako to nije plivanje u bazenu sa dužinama. */
+export function citajFit(bytes, imeFajla = '') {
+  const stream = Stream.fromByteArray(bytes);
+  if (!Decoder.isFIT(stream)) return null;
+  const { messages } = new Decoder(stream).read({ expandComponents: false, mergeHeartRates: false });
+  const sesije = messages.sessionMesgs || [];
+  const s = sesije.find(x => x.subSport === 'lapSwimming') ||
+    (sesije.length === 0 && (messages.sportMesgs || []).find(x => x.subSport === 'lapSwimming') ? {} : null);
+  if (!s) return null;
+  const duzineMsg = (messages.lengthMesgs || []).slice().sort((a, b) => (a.messageIndex ?? 0) - (b.messageIndex ?? 0));
+  const start = s.startTime || messages.activityMesgs?.[0]?.timestamp || messages.fileIdMesgs?.[0]?.timeCreated;
+  const duzine = duzineMsg.map(l => ({
+    aktivna: l.lengthType === 'active',
+    stil: l.lengthType === 'active' ? (FIT_U_STIL[l.swimStroke] || (l.swimStroke ? 'drill' : 'nepoznat')) : 'pauza',
+    t: naStotinke(l.totalTimerTime ?? l.totalElapsedTime ?? 0),
+  }));
+  const fid = messages.fileIdMesgs?.[0] || {};
+  return {
+    kljuc: (start ? new Date(start).toISOString() : '') + '|' + (fid.serialNumber ?? '') ,
+    ime: imeFajla,
+    start: start ? new Date(start) : null,
+    bazenFit: s.poolLength ?? null,             // uvek u metrima
+    jedinica: s.poolLengthUnit === 'statute' ? 'yd' : 'm',
+    duzine,
+  };
+}
+
+/** Zaokruži na stotinke tačno kao Python round(x, 2): po tačnoj binarnoj vrednosti, polovine na parnu cifru. */
+export function naStotinke(x) {
+  if (!isFinite(x)) return 0;
+  const [ceo, dec = ''] = Math.abs(x).toPrecision(21).split('.');
+  const d = (dec + '0'.repeat(25)).slice(0, 25);
+  let c = BigInt(ceo) * 100n + BigInt(d.slice(0, 2));
+  const ostatak = d.slice(2);
+  const pola = '5' + '0'.repeat(ostatak.length - 1);
+  if (ostatak > pola || (ostatak === pola && c % 2n === 1n)) c += 1n;
+  return (x < 0 ? -1 : 1) * Number(c) / 100;
+}
+
+/** Oznaka kategorije bazena, npr. "25 m" ili "25 yd". */
+export function oznakaBazena(metri, jedinica) {
+  if (jedinica === 'yd') return `${+(metri / YARD).toFixed(1)} yd`;
+  return `${+metri.toFixed(1)} m`;
+}
+
+export function jeUobicajenBazen(metri, jedinica) {
+  if (jedinica === 'yd') return Math.abs(metri / YARD - 25) < 0.05;
+  return [20, 25, 33.33, 50].some(x => Math.abs(metri - x) < 0.05);
+}
+
+function medijana(niz) {
+  const a = niz.slice().sort((x, y) => x - y), n = a.length;
+  if (!n) return null;
+  return n % 2 ? a[(n - 1) / 2] : (a[n / 2 - 1] + a[n / 2]) / 2;
+}
+
+/** Medijana svakog stila za kategoriju bazena, preko svih plivanja (rezerva kad plivanje ima malo dužina tog stila). */
+export function medijaneBazena(plivanja) {
+  const m = {};
+  for (const p of plivanja) {
+    if (!p.bazen) continue;
+    const kat = oznakaBazena(p.bazen, p.jedinica);
+    for (const d of p.duzine) if (d.aktivna && FIT_STILOVI.has(d.stil)) ((m[kat] ||= {})[d.stil] ||= []).push(d.t);
+  }
+  for (const k in m) for (const st in m[k]) m[k][st] = medijana(m[k][st]);
+  return m;
+}
+
+export const MIN_DUZINA_ZA_MEDIJANU = 4;
+
+/** Označi sumnjive dužine u jednom plivanju.
+ *  Sumnjiva = kraća od 70% medijane tog stila u tom plivanju (ako plivanje ima manje od 4 dužine tog stila,
+ *  uzima se medijana tog stila u svim plivanjima u bazenu iste dužine), ili brža od ljudski mogućeg. */
+export function oznaciSumnjive(duzine, bazen, medBazena = {}) {
+  const poStilu = {};
+  for (const d of duzine) if (d.aktivna && FIT_STILOVI.has(d.stil)) (poStilu[d.stil] ||= []).push(d.t);
+  const med = {};
+  for (const k in poStilu) med[k] = poStilu[k].length >= MIN_DUZINA_ZA_MEDIJANU ? medijana(poStilu[k]) : (medBazena[k] ?? medijana(poStilu[k]));
+  return duzine.map(d => {
+    if (!d.aktivna || !FIT_STILOVI.has(d.stil)) return { ...d, sumnjiva: false };
+    let razlog = null;
+    if (d.t <= 0) razlog = 'vreme 0';
+    else if (d.t < PRAG_MEDIJANE * med[d.stil]) razlog = `kraća od 70% uobičajenog vremena (${med[d.stil].toFixed(1)} s)`;
+    else if (bazen && bazen / d.t > MAX_BRZINA[d.stil]) razlog = 'brža od svetskog rekorda';
+    return { ...d, sumnjiva: !!razlog, razlog };
+  });
+}
+const FIT_STILOVI = new Set(['slobodno', 'ledno', 'prsno', 'delfin']);
+
+/**
+ * Izračuna rekorde.
+ * plivanja: [{ id, start, bazen (m), jedinica, duzine }]
+ * Vraća { [oznakaBazena]: { bazen, jedinica, rekordi: { [stil]: { [distanca]: {garmin, cist} } } } }
+ */
+export function izracunajRekorde(plivanja) {
+  const rez = {};
+  const mb = medijaneBazena(plivanja);
+  for (const p of plivanja) {
+    if (!p.bazen || p.bazen <= 0) continue;
+    const kat = oznakaBazena(p.bazen, p.jedinica);
+    const grupa = rez[kat] ||= { bazen: p.bazen, jedinica: p.jedinica, rekordi: {}, brojPlivanja: 0 };
+    grupa.brojPlivanja++;
+    const d = oznaciSumnjive(p.duzine, p.bazen, mb[kat]);
+    for (const dist of DISTANCE) {
+      const nf = dist / p.bazen;
+      const n = Math.round(nf);
+      if (n < 1 || Math.abs(nf - n) > 1e-6) continue;
+      for (const stil of STILOVI) {
+        if (stil === 'mesovito' && n % 4) continue;
+        const k = stil === 'mesovito' ? n / 4 : 0;
+        for (let i = 0; i + n <= d.length; i++) {
+          let ok = true, zbir = 0, sumnjiv = false;
+          for (let j = 0; j < n; j++) {
+            const x = d[i + j];
+            const trazeni = stil === 'mesovito' ? IM_REDOSLED[Math.floor(j / k)] : stil;
+            if (!x.aktivna || x.stil !== trazeni) { ok = false; break; }
+            zbir += x.t; if (x.sumnjiva) sumnjiv = true;
+          }
+          if (!ok) continue;
+          const kandidat = { vreme: zbir, start: p.start, id: p.id, ime: p.ime, duzine: d.slice(i, i + n), sumnjiv };
+          const mesto = ((grupa.rekordi[stil] ||= {})[dist] ||= { garmin: null, cist: null });
+          if (!mesto.garmin || zbir < mesto.garmin.vreme) mesto.garmin = kandidat;
+          if (!sumnjiv && (!mesto.cist || zbir < mesto.cist.vreme)) mesto.cist = kandidat;
+        }
+      }
+    }
+  }
+  return rez;
+}
+
+export function formatVreme(s) {
+  if (s == null) return '–';
+  const c = Math.round(s * 100);
+  const h = Math.floor(c / 360000), m = Math.floor(c / 6000) % 60, sec = Math.floor(c / 100) % 60, cs = c % 100;
+  const p2 = x => String(x).padStart(2, '0');
+  return (h ? `${h}:${p2(m)}` : `${m}`) + `:${p2(sec)}.${p2(cs)}`;
+}
