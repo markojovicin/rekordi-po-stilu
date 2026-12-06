@@ -28,6 +28,12 @@ const bazenTxt = oznaka => (jezik === 'sr' ? oznaka : oznaka.replace(',', '.'));
 const datum = d => d ? new Date(d).toLocaleDateString(lokal(), { day: 'numeric', month: jezik === 'sr' ? 'numeric' : 'short', year: 'numeric' }) : '?';
 const plivanjaTxt = n => L(`${n} ${n % 10 === 1 && n % 100 !== 11 ? 'plivanje' : 'plivanja'}`, `${n} swim${n === 1 ? '' : 's'}`);
 const duzinaTxt = n => L(`${n} ${n % 10 === 1 && n % 100 !== 11 ? 'dužina' : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? 'dužine' : 'dužina'}`, `${n} length${n === 1 ? '' : 's'}`);
+// Tempo na 100 m (po stvarnoj distanci, i za približne bazene), npr. 1:34
+const tempo = (vreme, g, d) => {
+  const sek = Math.round(vreme / (g?.priblizno?.[d] || d) * 100);
+  return `${Math.floor(sek / 60)}:${String(sek % 60).padStart(2, '0')}`;
+};
+const tempoTxt = (vreme, g, d) => `${tempo(vreme, g, d)}/100 m`;
 const razlogTxt = d => d.kod === 'nula' ? L('vreme 0', 'zero time')
   : d.kod === 'kratka' ? L(`kraća od 70% uobičajenog vremena (${broj(d.med, 1)} s)`, `shorter than 70% of the usual time (${broj(d.med, 1)} s)`)
   : d.kod === 'brza' ? L('brža od svetskog rekorda', 'faster than the world record') : (d.razlog || '');
@@ -211,6 +217,7 @@ function crtaj() {
           const nov = r.cist && +r.cist.start === najnoviji;
           return el('td', {}, el('button', { class: 'celija' + (nov ? ' najnovije' : ''), type: 'button', onclick: () => detalji(oznaka, s, d, r), title: L('Prikaži dužine', 'Show lengths') },
             el('span', { class: 'vreme' + (r.cist ? '' : ' samo-garmin') }, r.cist ? formatVreme(r.cist.vreme) : '—'),
+            r.cist ? el('span', { class: 'tempo' }, tempoTxt(r.cist.vreme, g, d)) : null,
             el('span', { class: 'dat' }, r.cist ? datum(r.cist.start) : L('samo sumnjive', 'suspicious only')),
             razlika ? el('span', { class: 'garmin' }, 'Garmin ' + formatVreme(r.garmin.vreme)) : null));
         }))))
@@ -238,6 +245,7 @@ function crtajKartice(oznaka) {
     box.append(el('button', { class: 'stil-k' + (r ? '' : ' prazna'), type: 'button', style: `--c:${BOJA[s]}`, disabled: r ? null : '', onclick: r ? () => detalji(oznaka, s, d, r) : null },
       el('span', { class: 'naz' }, stil(s)), el('span', { class: 'en' }, jezik === 'sr' ? STIL_KOD[s] : (s === 'mesovito' ? 'INDIVIDUAL MEDLEY' : '\u00a0')),
       el('span', { class: 'vreme' }, r ? formatVreme(r.cist.vreme) : '—'),
+      r ? el('span', { class: 'tempo' }, tempoTxt(r.cist.vreme, g, d)) : null,
       el('span', { class: 'meta' }, r ? `${d} m · ${datum(r.cist.start)}` + (dists.length > 1 ? ` · ${dists.length} PB` : '') : L('još nema rekorda', 'no record yet'))));
   }
 }
@@ -253,7 +261,7 @@ function crtajIstoriju(oznaka) {
     lista.append(el('li', { style: `--c:${BOJA[s]}`, tabindex: '0', role: 'button', onclick: () => detalji(oznaka, s, d, r), onkeydown: e => { if (e.key === 'Enter') detalji(oznaka, s, d, r); } },
       el('time', { datetime: new Date(r.cist.start).toISOString() }, datum(r.cist.start)),
       el('span', { class: 'st' }, stil(s)), el('span', { class: 'd' }, `${d} m`),
-      el('span', { class: 'ses' }, p.naziv || ''), el('span', { class: 'vreme' }, formatVreme(r.cist.vreme))));
+      el('span', { class: 'ses' }, p.naziv || ''), el('span', { class: 'vreme' }, formatVreme(r.cist.vreme), el('small', { class: 'tempo' }, tempoTxt(r.cist.vreme, g, d)))));
   }
   const posl = svi[0] && Math.floor((Date.now() - +svi[0].r.cist.start) / 86400000);
   $('#istorija-pod').textContent = svi.length
@@ -345,7 +353,7 @@ function detalji(oznaka, s, dist, r) {
     const p = rezultat.ulazi.find(u => u.kljuc && x.start && +u.start === +x.start) || {};
     return el('div', { class: 'varijanta' + (garmin ? ' siva' : '') },
       el('h4', {}, naslov),
-      el('p', { class: 'veliko' }, formatVreme(x.vreme)),
+      el('p', { class: 'veliko' }, formatVreme(x.vreme), el('span', { class: 'tempo' }, tempoTxt(x.vreme, rezultat.rekordi[oznaka], dist))),
       el('p', {}, el('b', {}, datum(x.start)), x.start ? L(' u ', ' at ') + new Date(x.start).toLocaleTimeString(lokal(), { hour: '2-digit', minute: '2-digit' }) : '', p.naziv ? ' · ' + p.naziv : ''),
       el('ol', { class: 'duzine' }, x.duzine.map(d => el('li', { class: d.sumnjiva ? 'sumnjiva' : '' },
         el('span', { class: 't' }, formatVreme(d.t)),
@@ -554,7 +562,8 @@ async function nacrtajKarticu() {
       if (r?.cist) {
         const t = formatVreme(r.cist.vreme);
         x.fillStyle = '#F8FAFC'; x.font = `700 ${t.length > 7 ? 24 : 28}px ${M}`; x.fillText(t, cx, y + red / 2 + 2);
-        x.fillStyle = '#64748B'; x.font = `400 14px ${M}`; x.fillText(new Date(r.cist.start).toLocaleDateString(lokal(), { month: 'short', year: '2-digit' }), cx, y + red / 2 + 26);
+        x.fillStyle = '#00E5FF'; x.font = `500 15px ${M}`; x.fillText(`${tempo(r.cist.vreme, g, d)}/100`, cx, y + red / 2 + 26);
+        x.fillStyle = '#64748B'; x.font = `400 13px ${M}`; x.fillText(new Date(r.cist.start).toLocaleDateString(lokal(), { month: 'short', year: '2-digit' }), cx, y + red / 2 + 44);
       } else { x.fillStyle = '#334155'; x.font = `400 26px ${M}`; x.fillText('—', cx, y + red / 2 + 9); }
       x.textAlign = 'left';
     });
