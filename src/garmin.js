@@ -3,10 +3,13 @@
 // fajlove plivanja u bazenu i izračunava dužine. Ništa ne ide nigde osim između browsera i Garmin-a.
 import { configure, ZipReader, Uint8ArrayReader, Uint8ArrayWriter } from '@zip.js/zip.js';
 import { citajFit } from './core.js';
+import { citajTrcanje, citajXml } from './trcanje.js';
 
 configure({ useWebWorkers: false });
 let API = location.origin + '/gc-api';
 const KES = 'plivanja-v2'; // v2: dužine imaju i broj zaveslaja (z)
+const KES_TR = 'trcanja-v1';
+const TIPOVI_TR = new Set(['running', 'track_running', 'street_running', 'treadmill_running', 'trail_running', 'indoor_running', 'virtual_run', 'ultra_run', 'obstacle_run']);
 let poslednjiOdgovor = '';
 let jezik = /^(sr|hr|bs|sh|me|cnr)\b/i.test(navigator.language || '') ? 'sr' : 'en';
 const L = (sr, en) => (jezik === 'sr' ? sr : en);
@@ -33,7 +36,7 @@ const L = (sr, en) => (jezik === 'sr' ? sr : en);
 
     // 1) Lista aktivnosti, filtriramo plivanja u bazenu.
     ui.tekst(L('Čitam listu aktivnosti…', 'Reading activity list…'));
-    const plivanjaLista = [];
+    const plivanjaLista = [], trcanjaLista = [];
     let ukupno = 0;
     // Garmin je API premeštao (/proxy → /gc-api); probaj oba.
     let prvaGreska = null, nasao = false;
@@ -46,8 +49,8 @@ const L = (sr, en) => (jezik === 'sr' ? sr : en);
       const strana = await uzmi(`${API}/activitylist-service/activities/search/activities?limit=100&start=${start}`, 'json');
       if (!Array.isArray(strana)) throw new Error('PRIJAVA');
       ukupno += strana.length;
-      for (const a of strana) if ((a.activityType?.typeKey || '') === 'lap_swimming') plivanjaLista.push(a);
-      ui.tekst(L(`Čitam listu aktivnosti… ${ukupno} pregledano, ${plivanjaLista.length} plivanja u bazenu`, `Reading activity list… ${ukupno} checked, ${plivanjaLista.length} pool swims`));
+      for (const a of strana) { const tk = a.activityType?.typeKey || ''; if (tk === 'lap_swimming') plivanjaLista.push(a); else if (TIPOVI_TR.has(tk)) trcanjaLista.push(a); }
+      ui.tekst(L(`Čitam listu aktivnosti… ${ukupno} pregledano, ${plivanjaLista.length} plivanja u bazenu, ${trcanjaLista.length} trčanja`, `Reading activity list… ${ukupno} checked, ${plivanjaLista.length} pool swims, ${trcanjaLista.length} runs`));
       if (strana.length < 100) break;
     }
 
@@ -78,10 +81,30 @@ const L = (sr, en) => (jezik === 'sr' ? sr : en);
         await spavaj(150);
       }
       if (p && !p.prazno) plivanja.push(p); else preskoceno++;
-      ui.napredak(i / plivanjaLista.length);
+      ui.napredak(i / (plivanjaLista.length + trcanjaLista.length));
     }
-    await chrome.storage.local.set({ [KES]: kes, 'poslednji-rezultat': { plivanja, connect, pregledano: ukupno, greske: [], vreme: Date.now() } });
-    ui.tekst(L(`Gotovo: ${plivanja.length} plivanja u bazenu. Otvaram rekorde…`, `Done: ${plivanja.length} pool swims. Opening your records…`));
+    // 3) Trčanja: čuva se samo sažetak (najbolja vremena), ne ceo FIT.
+    const kesTr = (await chrome.storage.local.get(KES_TR))[KES_TR] || {};
+    const trcanja = [];
+    let k = 0;
+    for (const a of trcanjaLista) {
+      k++;
+      const id = String(a.activityId);
+      let p = kesTr[id];
+      if (!p) {
+        ui.tekst(L(`Preuzimam trčanje ${k} od ${trcanjaLista.length}…`, `Downloading run ${k} of ${trcanjaLista.length}…`));
+        try { p = await trcanjeIzZipa(await uzmi(`${API}/download-service/files/activity/${id}`, 'bin'), id); }
+        catch (e) { if (e.message === 'PRIJAVA') throw e; p = null; }
+        kesTr[id] = p || { prazno: true };
+        if (k % 10 === 0) await chrome.storage.local.set({ [KES_TR]: kesTr });
+        await spavaj(150);
+      }
+      if (p && !p.prazno) trcanja.push({ ...p, id, naziv: a.activityName || '' });
+      ui.napredak((plivanjaLista.length + k) / (plivanjaLista.length + trcanjaLista.length));
+    }
+    await chrome.storage.local.set({ [KES_TR]: kesTr });
+    await chrome.storage.local.set({ [KES]: kes, 'poslednji-rezultat': { plivanja, trcanja, connect, pregledano: ukupno, greske: [], vreme: Date.now() } });
+    ui.tekst(L(`Gotovo: ${plivanja.length} plivanja u bazenu i ${trcanja.length} trčanja. Otvaram rekorde…`, `Done: ${plivanja.length} pool swims and ${trcanja.length} runs. Opening your records…`));
     chrome.runtime.sendMessage({ tip: 'otvori-rezultate' });
     setTimeout(() => ui.ukloni(), 4000);
   } catch (e) {
@@ -104,6 +127,18 @@ async function izZipa(bytes, id) {
   const r = citajFit(fit, id + '.fit');
   if (!r || !r.duzine.length) return null;
   return { ...r, start: r.start ? +r.start : null };
+}
+
+async function trcanjeIzZipa(bytes, id) {
+  if (bytes[0] === 0x50 && bytes[1] === 0x4b) {
+    const es = await new ZipReader(new Uint8ArrayReader(bytes)).getEntries();
+    const f = es.find(x => /\.fit$/i.test(x.filename));
+    if (f) return citajTrcanje(await f.getData(new Uint8ArrayWriter()), id + '.fit');
+    const x = es.find(e => /\.(tcx|gpx)$/i.test(e.filename));
+    if (x) return citajXml(new TextDecoder().decode(await x.getData(new Uint8ArrayWriter())), id, true);
+    return null;
+  }
+  return citajTrcanje(bytes, id + '.fit');
 }
 
 function nadjiCsrf() {

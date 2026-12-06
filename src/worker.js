@@ -1,6 +1,7 @@
 // Web Worker: čita fajlove (FIT ili zip, i zip u zipu) i vraća plivanja u bazenu. Sve ostaje u browseru.
 import { configure, ZipReader, BlobReader, BlobWriter, Uint8ArrayWriter, TextWriter } from '@zip.js/zip.js';
 import { brzoJePlivanjeUBazenu, citajFit } from './core.js';
+import { brzoJeTrcanje, citajTrcanje, citajXml } from './trcanje.js';
 
 configure({ useWebWorkers: false });
 
@@ -9,15 +10,20 @@ function javi(force) {
   const t = Date.now();
   if (!force && t - stanje.poslednje < 150) return;
   stanje.poslednje = t;
-  postMessage({ tip: 'napredak', pregledano: stanje.pregledano, plivanja: stanje.plivanja.length, trenutno: stanje.trenutno });
+  postMessage({ tip: 'napredak', pregledano: stanje.pregledano, plivanja: stanje.plivanja.length, trcanja: stanje.trcanja.length, trenutno: stanje.trenutno });
 }
 
 async function obradiFit(bytes, ime) {
   stanje.pregledano++;
-  if (!brzoJePlivanjeUBazenu(bytes)) return;
   try {
-    const r = citajFit(bytes, ime);
-    if (r && r.duzine.length) stanje.plivanja.push(r);
+    if (brzoJePlivanjeUBazenu(bytes)) {
+      const r = citajFit(bytes, ime);
+      if (r && r.duzine.length) { stanje.plivanja.push(r); return; }
+    }
+    if (brzoJeTrcanje(bytes)) {
+      const r = citajTrcanje(bytes, ime);
+      if (r) stanje.trcanja.push(r);
+    }
   } catch (e) { stanje.greske.push(ime + ': ' + e.message); }
 }
 
@@ -30,7 +36,8 @@ function skupiConnect(obj) {
     if (!x || typeof x !== 'object') continue;
     if (x.activityId != null && (x.beginTimestamp != null || x.startTimeGmt != null)) {
       const tip = (x.activityType?.typeKey || x.activityType || x.sportType || '') + '';
-      if (/lap_swimming|pool/i.test(tip) || x.poolLength) {
+      if (/run/i.test(tip)) stanje.connect.push({ id: String(x.activityId), start: +(x.beginTimestamp ?? x.startTimeGmt), naziv: x.name || x.activityName || '', trcanje: true });
+      else if (/lap_swimming|pool/i.test(tip) || x.poolLength) {
         let bazen = x.poolLength != null ? +x.poolLength : null;
         if (bazen != null && bazen > 300) bazen = bazen / 100; // centimetri
         const jed = (x.unitOfPoolLength?.unitKey || '').toLowerCase().startsWith('yard') ? 'yd' : 'm';
@@ -57,6 +64,10 @@ async function obradiZip(blob, putanja) {
         await obradiFit(await e.getData(new Uint8ArrayWriter()), ime.split('/').pop());
       } else if (malo.endsWith('.zip')) {
         await obradiZip(await e.getData(new BlobWriter()), ime);
+      } else if (malo.endsWith('.tcx') || malo.endsWith('.gpx')) {
+        stanje.pregledano++;
+        const r = citajXml(await e.getData(new TextWriter()), ime.split('/').pop());
+        if (r) stanje.trcanja.push(r);
       } else if (malo.endsWith('.json') && malo.includes('summarizedactivities')) {
         skupiConnect(JSON.parse(await e.getData(new TextWriter())));
       }
@@ -67,7 +78,7 @@ async function obradiZip(blob, putanja) {
 }
 
 onmessage = async ({ data }) => {
-  stanje = { pregledano: 0, plivanja: [], connect: [], greske: [], poslednje: 0, trenutno: '' };
+  stanje = { pregledano: 0, plivanja: [], trcanja: [], connect: [], greske: [], poslednje: 0, trenutno: '' };
   for (const f of data.fajlovi) {
     const malo = f.name.toLowerCase();
     stanje.trenutno = f.name;
@@ -75,10 +86,11 @@ onmessage = async ({ data }) => {
     try {
       if (malo.endsWith('.zip')) await obradiZip(f, f.name);
       else if (malo.endsWith('.fit')) await obradiFit(new Uint8Array(await f.arrayBuffer()), f.name);
+      else if (malo.endsWith('.tcx') || malo.endsWith('.gpx')) { stanje.pregledano++; const r = citajXml(await f.text(), f.name); if (r) stanje.trcanja.push(r); }
       else if (malo.endsWith('.json')) skupiConnect(JSON.parse(await f.text()));
       else stanje.greske.push(f.name + ': nije FIT ni zip');
     } catch (err) { stanje.greske.push(f.name + ': ' + err.message); }
   }
   javi(true);
-  postMessage({ tip: 'gotovo', plivanja: stanje.plivanja, connect: stanje.connect, greske: stanje.greske, pregledano: stanje.pregledano });
+  postMessage({ tip: 'gotovo', plivanja: stanje.plivanja, trcanja: stanje.trcanja, connect: stanje.connect, greske: stanje.greske, pregledano: stanje.pregledano });
 };

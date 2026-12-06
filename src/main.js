@@ -1,4 +1,5 @@
 import { pokreniVagu } from './vaga.js';
+import { pokreniTrcanje, primiTrcanja, brojTrcanja, ocistiTrcanja } from './trcanje-ui.js';
 import { blizuStandarda, izracunajRekorde, oznaciSumnjive, medijaneBazena, formatVreme, oznakaBazena, jeUobicajenBazen,
   STILOVI, DISTANCE, YARD } from './core.js';
 
@@ -100,8 +101,8 @@ function pokreni(fajlovi) {
   $('#napredak-tekst').textContent = L('Otvaram fajl…', 'Opening file…');
   worker.onmessage = ({ data }) => {
     if (data.tip === 'napredak') {
-      $('#napredak-tekst').textContent = L(`Pregledano ${data.pregledano} aktivnosti, pronađeno ${data.plivanja} plivanja u bazenu…`,
-        `Checked ${data.pregledano} activities, found ${data.plivanja} pool swims…`);
+      $('#napredak-tekst').textContent = L(`Pregledano ${data.pregledano} aktivnosti, pronađeno ${data.plivanja} plivanja u bazenu i ${data.trcanja || 0} trčanja…`,
+        `Checked ${data.pregledano} activities, found ${data.plivanja} pool swims and ${data.trcanja || 0} runs…`);
       $('#napredak-fajl').textContent = data.trenutno || '';
     } else if (data.tip === 'gotovo') {
       $('#napredak').hidden = true;
@@ -114,7 +115,9 @@ function pokreni(fajlovi) {
 
 function prikaziGresku(t) { const g = $('#greska'); g.textContent = t; g.hidden = false; }
 
-function primi({ plivanja: nova, connect, greske, pregledano }) {
+function primi({ plivanja: nova, trcanja = [], connect, greske, pregledano }) {
+  const brTr = trcanja.length ? primiTrcanja(trcanja, connect) : brojTrcanja();
+  if (trcanja.length) document.body.classList.add('ucitano');
   // Spoji sa podacima iz Garmin Connect-a (pun izvoz): dužina bazena posle ručne izmene i naziv aktivnosti.
   const poId = new Map(connect.map(c => [c.id, c]));
   const vidjeno = new Set(plivanja.map(p => p.kljuc));
@@ -130,6 +133,11 @@ function primi({ plivanja: nova, connect, greske, pregledano }) {
     plivanja.push({ ...p, id: c?.id || idIzImena || null, naziv: c?.naziv || '', bazenConnect: c?.bazen || null, jedinicaConnect: c?.jedinica });
   }
   plivanja.sort((a, b) => (b.start || 0) - (a.start || 0));
+  if (!plivanja.length && brTr) {
+    poslednjiUvoz = { pregledano, connect: connect.length, greske: greske.length };
+    postaviModul('trcanje'); $('#trcanje').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
   if (!plivanja.length) {
     prikaziGresku(pregledano
       ? L(`Pregledao sam ${pregledano} aktivnosti, ali nijedna nije plivanje u bazenu sa zabeleženim dužinama.`, `Checked ${pregledano} activities, but none is a pool swim with recorded lengths.`)
@@ -627,7 +635,7 @@ if (globalThis.chrome?.storage?.local) {
     const r = o['poslednji-rezultat'];
     if (!r) return;
     $('#ext-vreme').textContent = L('Poslednje učitavanje: ', 'Last sync: ') + new Date(r.vreme).toLocaleString(lokal());
-    plivanja = [];
+    plivanja = []; ocistiTrcanja();
     primi({ ...r, plivanja: r.plivanja.map(p => ({ ...p, start: p.start ? new Date(p.start) : null })) });
   });
   $('#ucitaj-garmin').addEventListener('click', async () => {
@@ -648,15 +656,18 @@ if (globalThis.chrome?.storage?.local) {
 }
 
 // ---------- Moduli: plivanje / vaga (kasnije trčanje, bicikl) ----------
+const MODULI = ['plivanje', 'trcanje', 'vaga'];
 function postaviModul(m) {
-  m = m === 'vaga' ? 'vaga' : 'plivanje';
-  document.body.classList.toggle('modul-vaga', m === 'vaga');
+  m = MODULI.includes(m) ? m : 'plivanje';
+  for (const x of MODULI) document.body.classList.toggle('modul-' + x, m === x);
   document.querySelectorAll('[data-modul]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.modul === m)));
-  if ((location.hash === '#vaga') !== (m === 'vaga')) history.replaceState(null, '', m === 'vaga' ? '#vaga' : location.pathname + location.search);
+  const hash = m === 'plivanje' ? '' : '#' + m;
+  if (location.hash !== hash) history.replaceState(null, '', hash || location.pathname + location.search);
 }
 document.querySelectorAll('[data-modul]').forEach(b => b.addEventListener('click', () => { postaviModul(b.dataset.modul); window.scrollTo({ top: 0 }); }));
-window.addEventListener('hashchange', () => postaviModul(location.hash === '#vaga' ? 'vaga' : 'plivanje'));
+window.addEventListener('hashchange', () => postaviModul(location.hash.slice(1)));
 pokreniVagu();
-postaviModul(location.hash === '#vaga' ? 'vaga' : 'plivanje');
+pokreniTrcanje();
+postaviModul(location.hash.slice(1));
 
 postaviJezik(jezik);

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>LAPFORM – Swim performance, decoded</title>
-<meta name="description" content="Drop your Garmin export and see your pool swimming personal bests for every stroke and distance, 50 to 2000 m, plus a scale-to-Garmin tool. Everything runs in your browser – nothing is uploaded.">
+<meta name="description" content="Drop your Garmin export and see your pool swimming personal bests for every stroke and distance, 50 to 2000 m, running records 400 m to marathon with GPS glitches removed, plus a scale-to-Garmin tool. Everything runs in your browser – nothing is uploaded.">
 <meta name="theme-color" content="#07111E">
 <link rel="icon" href="assets/lapform-ikona.svg" type="image/svg+xml">
 <script src="jezik.js"></script>
@@ -177,19 +177,19 @@ table.rek{border-collapse:collapse;width:100%;min-width:max-content}
 
 h2.sekcija{font-size:22px;letter-spacing:-.02em;margin:34px 0 4px}
 p.sekcija-pod{color:var(--sivo);margin:0 0 14px;font-size:15px}
-#istorija-lista{list-style:none;margin:0;padding:0;background:linear-gradient(180deg,var(--karta2),#0B1726);border:1px solid var(--linija);border-radius:var(--r);overflow:hidden}
-#istorija-lista li{display:grid;grid-template-columns:118px 150px 90px 1fr auto;gap:14px;align-items:center;padding:12px 20px;border-top:1px solid var(--linija2)}
-#istorija-lista li:first-child{border-top:0}
-#istorija-lista time{color:var(--sivo);font-size:13px}
-#istorija-lista .st{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px}
-#istorija-lista .st::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c)}
-#istorija-lista .d{font-family:var(--mono);color:var(--tekst2);font-size:14px}
-#istorija-lista .ses{color:var(--sivo2);font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#istorija-lista .vreme{font-weight:700;font-size:16px;text-align:right}
-#istorija-lista .vreme .tempo{display:block;font-weight:400;font-size:11px;color:var(--c)}
-#istorija-lista button{all:unset;cursor:pointer;display:contents}
-#istorija-lista li:hover{background:rgba(0,229,255,.04)}
-@media (max-width:640px){#istorija-lista li{grid-template-columns:1fr auto;gap:2px 10px}#istorija-lista .ses{display:none}#istorija-lista time{grid-column:1}#istorija-lista .d{grid-row:2;grid-column:2;text-align:right}#istorija-lista .vreme{grid-row:1;grid-column:2}}
+:is(#istorija-lista,#tr-istorija){list-style:none;margin:0;padding:0;background:linear-gradient(180deg,var(--karta2),#0B1726);border:1px solid var(--linija);border-radius:var(--r);overflow:hidden}
+:is(#istorija-lista,#tr-istorija) li{display:grid;grid-template-columns:118px 150px 90px 1fr auto;gap:14px;align-items:center;padding:12px 20px;border-top:1px solid var(--linija2)}
+:is(#istorija-lista,#tr-istorija) li:first-child{border-top:0}
+:is(#istorija-lista,#tr-istorija) time{color:var(--sivo);font-size:13px}
+:is(#istorija-lista,#tr-istorija) .st{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px}
+:is(#istorija-lista,#tr-istorija) .st::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c)}
+:is(#istorija-lista,#tr-istorija) .d{font-family:var(--mono);color:var(--tekst2);font-size:14px}
+:is(#istorija-lista,#tr-istorija) .ses{color:var(--sivo2);font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:is(#istorija-lista,#tr-istorija) .vreme{font-weight:700;font-size:16px;text-align:right}
+:is(#istorija-lista,#tr-istorija) .vreme .tempo{display:block;font-weight:400;font-size:11px;color:var(--c)}
+:is(#istorija-lista,#tr-istorija) button{all:unset;cursor:pointer;display:contents}
+:is(#istorija-lista,#tr-istorija) li:hover{background:rgba(0,229,255,.04)}
+@media (max-width:640px){:is(#istorija-lista,#tr-istorija) li{grid-template-columns:1fr auto;gap:2px 10px}:is(#istorija-lista,#tr-istorija) .ses{display:none}:is(#istorija-lista,#tr-istorija) time{grid-column:1}:is(#istorija-lista,#tr-istorija) .d{grid-row:2;grid-column:2;text-align:right}:is(#istorija-lista,#tr-istorija) .vreme{grid-row:1;grid-column:2}}
 
 #cudni{margin:24px 0;background:rgba(251,191,36,.04);border:1px solid rgba(251,191,36,.35);border-radius:var(--r);padding:0 18px}
 #cudni summary{cursor:pointer;font-weight:700;font-size:16px;padding:14px 0;color:#FDE68A}
@@ -307,6 +307,21 @@ button:disabled{opacity:.4;cursor:not-allowed}
   .rek tbody th .en{color:#555}
   .skrol{overflow:visible}
 }
+#trcanje{display:none;padding:34px 0 10px}
+body.modul-trcanje #trcanje{display:block}
+body.modul-trcanje .hero,body.modul-trcanje #rezultati,body.modul-trcanje .info3{display:none!important}
+body.modul-trcanje.ucitano .uvoz,body.modul-trcanje .uvoz{margin-top:0}
+.kartice5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:16px}
+@media (max-width:1000px){.kartice5{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:620px){.kartice5{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.rek.tr th.sve{color:var(--cijan)}
+#tr-istorija li{grid-template-columns:118px 170px 1fr auto}
+.tr-opcija{font-size:14px;color:var(--sivo);display:flex;gap:6px;align-items:center;cursor:pointer}
+.tr-nasl{font-size:22px;margin:26px 0 10px}
+.tr-cinj{margin:8px 0 12px;padding-left:18px;color:var(--tekst2);font-size:14px;line-height:1.6}
+.tr-cinj .upoz{color:#FCD34D}
+#tr-isk{margin-top:18px;color:var(--tekst2)} #tr-isk summary{cursor:pointer;font-weight:700} #tr-isk .tekst{all:unset;cursor:pointer;color:var(--cijan);text-decoration:underline;font-size:13px}
+.dugme-link{display:inline-block;margin:4px 8px 4px 0;color:var(--cijan);text-decoration:none;font-weight:600}
 /* moduli */
 .moduli{display:flex;gap:4px;background:var(--karta);border:1px solid var(--linija);border-radius:12px;padding:3px;margin-left:10px}
 .moduli button{all:unset;cursor:pointer;padding:7px 12px;border-radius:9px;font-weight:600;font-size:14px;color:var(--sivo)}
@@ -364,7 +379,7 @@ body.modul-vaga footer details{display:none}
       <span class="rec">LAP<b>FORM</b></span>
     </a>
     <span class="bedz"><i></i><span data-l="en">100% local · zero upload</span><span data-l="sr">100% lokalno · bez slanja</span></span>
-    <nav class="moduli" aria-label="Sections"><button type="button" data-modul="plivanje" aria-pressed="true">🏊 <span data-l="en">Swim</span><span data-l="sr">Plivanje</span></button><button type="button" data-modul="vaga" aria-pressed="false">⚖️ <span data-l="en">Scale</span><span data-l="sr">Vaga</span></button></nav>
+    <nav class="moduli" aria-label="Sections"><button type="button" data-modul="plivanje" aria-pressed="true">🏊 <span data-l="en">Swim</span><span data-l="sr">Plivanje</span></button><button type="button" data-modul="trcanje" aria-pressed="false">🏃 <span data-l="en">Run</span><span data-l="sr">Trčanje</span></button><button type="button" data-modul="vaga" aria-pressed="false">⚖️ <span data-l="en">Scale</span><span data-l="sr">Vaga</span></button></nav>
     <span class="razmak"></span>
     <button class="dugme-mali" id="otvori-vodic" type="button">?<span class="duzi"> <span data-l="en">How to export from Garmin</span><span data-l="sr">Kako da izvezem iz Garmin-a</span></span></button>
     <div class="jezik" role="group" aria-label="Language / Jezik"><button type="button" data-postavi="en" aria-pressed="false">EN</button><button type="button" data-postavi="sr" aria-pressed="false">SR</button></div>
@@ -394,7 +409,7 @@ body.modul-vaga footer details{display:none}
   <section class="uvoz" aria-label="Import">
     <div class="kartica sync samo-ext">
       <h2><span data-l="en">Direct import from Garmin Connect</span><span data-l="sr">Direktan uvoz iz Garmin Connect-a</span></h2>
-      <p><span data-l="en">Pulls your whole pool swim history if you're signed in to Garmin Connect in this browser.</span><span data-l="sr">Povlači celu istoriju plivanja u bazenu ako si prijavljen na Garmin Connect u ovom browseru.</span></p>
+      <p><span data-l="en">Pulls all your pool swims and runs if you're signed in to Garmin Connect in this browser.</span><span data-l="sr">Povlači sva tvoja plivanja u bazenu i trčanja ako si prijavljen na Garmin Connect u ovom browseru.</span></p>
       <button id="ucitaj-garmin" class="glavno" type="button">⬇ <span data-l="en">Load from Garmin Connect</span><span data-l="sr">Učitaj iz Garmin Connect-a</span></button>
       <div id="ext-status" role="status" hidden></div>
       <div id="ext-vreme"></div>
@@ -413,7 +428,7 @@ body.modul-vaga footer details{display:none}
         <div class="linkovi"><a href="#" id="izaberi-link"><span data-l="en">or choose a file</span><span data-l="sr">ili izaberi fajl</span></a><button type="button" id="vodic-link"><span data-l="en">How do I get my Garmin export?</span><span data-l="sr">Kako da preuzmem izvoz iz Garmin-a?</span></button></div>
       </div>
     </div>
-    <input id="ulaz" type="file" accept=".zip,.fit,.json" multiple hidden>
+    <input id="ulaz" type="file" accept=".zip,.fit,.tcx,.gpx,.json" multiple hidden>
   </section>
 
   <div id="napredak" hidden><span class="spin"></span><span id="napredak-tekst"></span><div id="napredak-fajl"></div></div>
@@ -451,6 +466,25 @@ body.modul-vaga footer details{display:none}
       <div id="masovno"></div>
       <ul id="lista-plivanja" class="lista"></ul>
     </details>
+  </section>
+
+  <section id="trcanje" aria-labelledby="tr-h">
+    <div class="v-glava">
+      <h1 id="tr-h"><span data-l="en">Running records <em>you can trust.</em></span><span data-l="sr">Rekordi u trčanju <em>kojima veruješ.</em></span></h1>
+      <p class="pod"><span data-l="en">Best times from 400 m to the marathon, found anywhere inside your runs, per year and all-time. GPS jumps are detected and kept out, and you can exclude any run.</span><span data-l="sr">Najbolja vremena od 400 m do maratona, bilo gde unutar tvojih trčanja, po godinama i ukupno. GPS skokovi se otkrivaju i ne ulaze u rekord, a svako trčanje možeš da isključiš.</span></p>
+    </div>
+    <p id="tr-prazno" class="legenda"><span data-l="en">Load your Garmin data above (extension or export file) to see your running records.</span><span data-l="sr">Učitaj Garmin podatke gore (ekstenzija ili izvoz) da vidiš rekorde u trčanju.</span></p>
+    <div id="tr-rezultati" hidden>
+      <div class="alati"><div id="tr-info"></div>
+        <label id="tr-traka-l" class="tr-opcija"><input type="checkbox" id="tr-traka"> <span data-l="en">Include treadmill</span><span data-l="sr">Uključi traku</span></label></div>
+      <div id="tr-kartice" class="kartice5"></div>
+      <div id="tr-najduze"></div>
+      <div class="skrol" id="tr-tabela"></div>
+      <p class="legenda"><span data-l="en">💡 Click a time for details. The small grey “raw” time is what you'd get if GPS glitches were counted.</span><span data-l="sr">💡 Klikni vreme za detalje. Malo sivo „sirovo” vreme je rezultat kad bi se računali i GPS skokovi.</span></p>
+      <h2 class="tr-nasl"><span data-l="en">Record progression</span><span data-l="sr">Kako su padali rekordi</span></h2>
+      <ol id="tr-istorija" class="istorija-lista"></ol>
+      <details id="tr-isk" hidden><summary><span data-l="en">Excluded runs</span><span data-l="sr">Isključena trčanja</span></summary><ul></ul></details>
+    </div>
   </section>
 
   <section id="vaga" aria-labelledby="vaga-h">
