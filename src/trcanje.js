@@ -2,8 +2,10 @@
 // uz otkrivanje GPS skokova. Deli ga web (worker), ekstenzija i Node test.
 import { Decoder, Stream } from '@garmin/fitsdk';
 
-export const DISTANCE_TR = [400, 1000, 1609.344, 3000, 5000, 10000, 15000, 21097.5, 30000, 42195];
-export const NAZIV_DIST = { 400: '400 m', 1000: '1 km', 1609.344: '1 mi', 3000: '3 km', 5000: '5 km', 10000: '10 km', 15000: '15 km', 21097.5: 'HM', 30000: '30 km', 42195: 'M' };
+export const DISTANCE_TR = [100, 200, 400, 800, 1000, 1500, 1609.344, 3000, 5000, 10000, 15000, 16093.44, 20000, 21097.5, 25000, 30000, 42195];
+// Kratke distance su procena: GPS beleži jednom u sekundi uz grešku od nekoliko metara (pouzdano samo u Track Run modu).
+export const PROCENA = new Set([100, 200]);
+export const NAZIV_DIST = { 100: '100 m', 200: '200 m', 800: '800 m', 1500: '1500 m', 16093.44: '10 mi', 20000: '20 km', 25000: '25 km', 400: '400 m', 1000: '1 km', 1609.344: '1 mi', 3000: '3 km', 5000: '5 km', 10000: '10 km', 15000: '15 km', 21097.5: 'HM', 30000: '30 km', 42195: 'M' };
 // Brzina iznad koje je deonica sigurno greška GPS-a (m/s): pojedinačna tačka i prosek na 10 s.
 // Svetski rekord na 400 m je ~9,3 m/s prosečno, vrh sprinta ~12,4 m/s.
 const MAX_TACKA = 12.5, MAX_10S = 10;
@@ -90,7 +92,7 @@ export function obradi({ t, d, hr, brz = [], alt = [] }, meta) {
   for (let k = 1; k < n; k++) {
     while (t[k] - t[j0] > 10 && j0 < k - 1) j0++;
     const v10 = t[k] - t[j0] >= 5 ? (d[k] - d[j0]) / (t[k] - t[j0]) : 0;
-    if (v[k] > MAX_TACKA || v10 > MAX_10S || (medV && v[k] > REL_FAKTOR * medV && v[k] > REL_MIN && (d[k] - d[k - 1]) > 15)) losa[k] = 1;
+    if (v[k] > MAX_TACKA || v10 > MAX_10S || (medV && v[k] > REL_FAKTOR * medV && v[k] > REL_MIN && (d[k] - d[k - 1]) > 15 && (brz[k] == null || brz[k] < 0.7 * v[k]))) losa[k] = 1;
   }
   const kum = new Int32Array(n); // kumulativni broj loših tačaka
   for (let k = 1; k < n; k++) kum[k] = kum[k - 1] + losa[k];
@@ -109,7 +111,7 @@ export function obradi({ t, d, hr, brz = [], alt = [] }, meta) {
     let korak = d[k] - d[k - 1];
     if (losa[k]) {
       const dt = t[k] - t[k - 1];
-      let vz = brz[k] != null && brz[k] < MAX_10S && brz[k] <= Math.max(2.5 * medV, 3) ? brz[k] : null;
+      let vz = brz[k] != null && brz[k] < MAX_10S ? brz[k] : null;
       if (vz == null) { const ok = []; for (let q = Math.max(1, k - 10); q <= Math.min(n - 1, k + 10); q++) if (!losa[q]) ok.push(v[q]); ok.sort((x, y) => x - y); vz = ok.length ? ok[Math.floor(ok.length / 2)] : medV; }
       korak = Math.min(korak, vz * dt);
     }
@@ -191,8 +193,9 @@ export function rekordiTrcanja(aktivnosti, { traka = false, iskljucene = new Set
   return rez;
 }
 
-export function formatTr(s) {
+export function formatTr(s, D) {
   if (s == null) return '–';
+  if (D && D <= 400 && s < 600) { const z = Math.round(s * 10) / 10, m = Math.floor(z / 60), sek = (z - m * 60).toFixed(1); return m ? `${m}:${sek.padStart(4, '0')}` : sek; }
   const c = Math.round(s), h = Math.floor(c / 3600), m = Math.floor(c / 60) % 60, sek = c % 60;
   return h ? `${h}:${String(m).padStart(2, '0')}:${String(sek).padStart(2, '0')}` : `${m}:${String(sek).padStart(2, '0')}`;
 }

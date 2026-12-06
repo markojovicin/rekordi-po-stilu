@@ -1,5 +1,5 @@
 // LAPFORM · Trčanje: prikaz rekorda (kartice, matrica po godinama, istorija, detalji, isključivanje aktivnosti).
-import { DISTANCE_TR, NAZIV_DIST, rekordiTrcanja, formatTr, tempoKm } from './trcanje.js';
+import { DISTANCE_TR, NAZIV_DIST, PROCENA, rekordiTrcanja, formatTr, tempoKm } from './trcanje.js';
 
 const $ = s => document.querySelector(s);
 const sr = () => document.documentElement.dataset.jezik === 'sr';
@@ -17,7 +17,7 @@ function el(tag, attrs = {}, ...deca) {
   return e;
 }
 const KARTICE = [1000, 5000, 10000, 21097.5, 42195];
-const BOJE = { 400: '#F472B6', 1000: '#00E5FF', 1609.344: '#22D3EE', 3000: '#38BDF8', 5000: '#10B981', 10000: '#F59E0B', 15000: '#FB923C', 21097.5: '#A855F7', 30000: '#C084FC', 42195: '#F43F5E' };
+const BOJE = { 100: '#FDA4AF', 200: '#F9A8D4', 800: '#E879F9', 1500: '#67E8F9', 16093.44: '#FDBA74', 20000: '#D8B4FE', 25000: '#E9D5FF', 400: '#F472B6', 1000: '#00E5FF', 1609.344: '#22D3EE', 3000: '#38BDF8', 5000: '#10B981', 10000: '#F59E0B', 15000: '#FB923C', 21097.5: '#A855F7', 30000: '#C084FC', 42195: '#F43F5E' };
 const K_ISKLJ = 'lapform:trcanje-iskljucene', K_TRAKA = 'lapform:trcanje-traka';
 
 let aktivnosti = [];   // sažeci trčanja (citajTrcanje + id, naziv)
@@ -85,21 +85,21 @@ function crtaj() {
     if (!m || (!m.cisto && !m.sirovo)) return el('td', { class: 'prazno' }, '—');
     const r = m.cisto, razlika = m.sirovo && (!r || m.sirovo.vreme < r.vreme - 0.5);
     return el('td', {}, el('button', { class: 'celija' + (sveVreme ? ' najnovije' : ''), type: 'button', onclick: () => detalji(D, r || m.sirovo, m) },
-      el('span', { class: 'vreme' + (r ? '' : ' samo-garmin') }, r ? formatTr(r.vreme) : '—'),
+      el('span', { class: 'vreme' + (r ? '' : ' samo-garmin') }, r ? (PROCENA.has(D) && !r.a.staza ? '≈' : '') + formatTr(r.vreme, D) : '—'),
       r ? el('span', { class: 'tempo' }, tempoKm(r.vreme, D)) : null,
       el('span', { class: 'dat' }, r ? (sveVreme ? datum(r.a.start) : new Date(r.a.start).toLocaleDateString(lokal(), { day: 'numeric', month: 'short' })) : L('samo sumnjivo', 'suspicious only')),
-      razlika ? el('span', { class: 'garmin' }, L('sirovo ', 'raw ') + formatTr(m.sirovo.vreme)) : null));
+      razlika ? el('span', { class: 'garmin' }, L('sirovo ', 'raw ') + formatTr(m.sirovo.vreme, D)) : null));
   };
   $('#tr-tabela').replaceChildren(el('table', { class: 'rek tr' },
     el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, L('DISTANCA / GODINA', 'DISTANCE / YEAR')),
       el('th', { scope: 'col', class: 'sve' }, L('Rekord', 'All-time')), godine.map(g => el('th', { scope: 'col' }, String(g))))),
     el('tbody', {}, dist.map(D => el('tr', { style: `--c:${BOJE[D]}` },
-      el('th', { scope: 'row' }, el('span', { class: 'naz' }, naziv(D))),
+      el('th', { scope: 'row' }, el('span', { class: 'naz' }, naziv(D)), PROCENA.has(D) ? el('span', { class: 'en', title: L('GPS meri jednom u sekundi uz grešku od par metara: procena, pouzdano samo na stazi (Track Run).', 'GPS records once a second with a few metres of error: an estimate, reliable only in Track Run mode.') }, L('PROCENA', 'ESTIMATE')) : null),
       celija(rez.ukupno[D], D, true), godine.map(g => celija(rez.godine[g][D], D, false)))))));
   // istorija
   $('#tr-istorija').replaceChildren(...rez.istorija.slice(0, 60).map(x => el('li', { style: `--c:${BOJE[x.D]}`, tabindex: '0', role: 'button', onclick: () => detalji(x.D, x, null) },
     el('time', {}, datum(x.a.start)), el('span', { class: 'st' }, naziv(x.D)), el('span', { class: 'ses' }, x.a.naziv || ''),
-    el('span', { class: 'vreme' }, formatTr(x.vreme), el('small', { class: 'tempo' }, x.pre ? `−${formatTr(x.pre - x.vreme)}` : L('prvi', 'first'))))));
+    el('span', { class: 'vreme' }, formatTr(x.vreme, x.D), el('small', { class: 'tempo' }, x.pre ? `−${formatTr(x.pre - x.vreme, x.D)}` : L('prvi', 'first'))))));
   // isključena
   const isk = aktivnosti.filter(a => iskljucene.has(a.kljuc));
   $('#tr-isk').hidden = !isk.length;
@@ -115,7 +115,7 @@ function detalji(D, r, m) {
   const a = r.a;
   const blok = (naslov, x, siv) => el('div', { class: 'varijanta' + (siv ? ' siva' : '') },
     el('h4', {}, naslov),
-    el('p', { class: 'veliko' }, formatTr(x.vreme), el('span', { class: 'tempo' }, tempoKm(x.vreme, D))),
+    el('p', { class: 'veliko' }, (PROCENA.has(D) && !x.a.staza ? '≈' : '') + formatTr(x.vreme, D), el('span', { class: 'tempo' }, tempoKm(x.vreme, D))),
     el('p', {}, el('b', {}, datum(x.a.start)), ' ', new Date(x.a.start + x.od * 1000).toLocaleTimeString(lokal(), { hour: '2-digit', minute: '2-digit' }), x.a.naziv ? ' · ' + x.a.naziv : ''),
     el('ul', { class: 'tr-cinj' },
       el('li', {}, L(`Deonica od ${km(x.odM)} do ${km(x.odM + D)} km (trčanje ukupno ${km(x.a.distanca)} km)`, `Segment from km ${km(x.odM)} to ${km(x.odM + D)} (run total ${km(x.a.distanca)} km)`)),
@@ -123,6 +123,7 @@ function detalji(D, r, m) {
       x.vis != null ? el('li', {}, L(`Visinska razlika ${x.vis > 0 ? '+' : ''}${x.vis} m`, `Elevation change ${x.vis > 0 ? '+' : ''}${x.vis} m`) + (Math.abs(x.vis) / D > 0.01 ? L(' (nizbrdo/uzbrdo više od 1%)', ' (more than 1% grade)') : '')) : null,
       x.a.traka ? el('li', {}, L('Traka (distanca sa sata, ne GPS)', 'Treadmill (distance from the watch, not GPS)')) : null,
       x.a.staza ? el('li', {}, L('Atletska staza (Track Run)', 'Track run')) : null,
+      PROCENA.has(D) && !x.a.staza ? el('li', { class: 'upoz' }, L('≈ Procena: GPS beleži jednom u sekundi uz grešku od nekoliko metara, pa je na 100 i 200 m greška lako ±1 s. Pouzdano samo u Track Run modu.', '≈ Estimate: GPS records once a second with a few metres of error, so 100 and 200 m can easily be off by ±1 s. Reliable only in Track Run mode.')) : null,
       x.ispravljeno ? el('li', {}, L('🔧 GPS skok unutar deonice je ispravljen (korak zamenjen brzinom sa sata).', '🔧 A GPS jump inside the segment was repaired (step replaced by the speed the watch measured).')) : null,
       x.sumnjivo ? el('li', { class: 'upoz' }, L('⚠️ U deonici je GPS skok: brzina nemoguća ili mnogo veća od brzine koju je merio sat.', '⚠️ The segment has a GPS glitch: impossible speed, or far faster than the speed the watch measured.')) : null),
     x.a.id ? el('a', { class: 'dugme-link', href: `https://connect.garmin.com/modern/activity/${x.a.id}`, target: '_blank', rel: 'noopener' }, L('↗ Otvori u Garmin Connect-u', '↗ Open in Garmin Connect')) : null,
