@@ -464,7 +464,26 @@ $('#ed-sacuvaj').addEventListener('click', () => {
   if (orig === nove) delete ispravkeDuzina[ed.kljuc]; else ispravkeDuzina[ed.kljuc] = ed.duzine;
   sacuvajIspravkeDuzina();
   $('#editor').close();
+  const pre = snimakRekorda();
   preracunaj();
+  const posle = snimakRekorda(), promene = [];
+  for (const k of new Set([...Object.keys(pre), ...Object.keys(posle)])) if (pre[k]?.t !== posle[k]?.t) promene.push(`${(pre[k] || posle[k]).opis}: ${pre[k]?.t || '—'} → ${posle[k]?.t || '—'}`);
+  porukaIsp(promene.length
+    ? L(`✓ Sačuvano i preračunato. Promenjeni rekordi: ${promene.join(' · ')}`, `✓ Saved and recalculated. Changed records: ${promene.join(' · ')}`)
+    : L('✓ Sačuvano i preračunato. Nijedan rekord se nije promenio: izmenjene dužine nisu deo nekog rekorda (ili su i dalje sumnjive – tada ih označi sa „✓ stvarna dužina”).',
+        '✓ Saved and recalculated. No record changed: the edited lengths are not part of a record (or are still suspicious – then mark them “✓ real length”).'));
+  $('#isp-poruka').scrollIntoView({ behavior: 'smooth', block: 'center' });
+});
+
+function snimakRekorda() {
+  const o = {};
+  for (const [kat, g] of Object.entries(rezultat?.rekordi || {})) for (const [st, po] of Object.entries(g.rekordi)) for (const [d, r] of Object.entries(po))
+    if (r.cist) o[`${kat}|${st}|${d}`] = { t: formatVreme(r.cist.vreme), opis: `${stil(st)} ${d} m (${bazenTxt(kat)})` };
+  return o;
+}
+$('#osvezi').addEventListener('click', () => {
+  if (document.body.classList.contains('ekstenzija')) { $('#ucitaj-garmin').click(); $('#ext-status').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+  else $('#ulaz').click();
 });
 
 // ---------- Uvoz / izvoz ispravki (JSON) ----------
