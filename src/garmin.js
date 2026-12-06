@@ -3,12 +3,12 @@
 // fajlove plivanja u bazenu i izračunava dužine. Ništa ne ide nigde osim između browsera i Garmin-a.
 import { configure, ZipReader, Uint8ArrayReader, Uint8ArrayWriter } from '@zip.js/zip.js';
 import { citajFit } from './core.js';
-import { citajTrcanje, citajXml } from './trcanje.js';
+import { citajTrcanje, citajXml, ALG_TR } from './trcanje.js';
 
 configure({ useWebWorkers: false });
 let API = location.origin + '/gc-api';
 const KES = 'plivanja-v2'; // v2: dužine imaju i broj zaveslaja (z)
-const KES_TR = 'trcanja-v1';
+const KES_TR = 'trcanja-alg' + ALG_TR;
 const TIPOVI_TR = new Set(['running', 'track_running', 'street_running', 'treadmill_running', 'trail_running', 'indoor_running', 'virtual_run', 'ultra_run', 'obstacle_run']);
 let poslednjiOdgovor = '';
 let jezik = /^(sr|hr|bs|sh|me|cnr)\b/i.test(navigator.language || '') ? 'sr' : 'en';
@@ -85,6 +85,7 @@ const L = (sr, en) => (jezik === 'sr' ? sr : en);
     }
     // 3) Trčanja: čuva se samo sažetak (najbolja vremena), ne ceo FIT.
     const kesTr = (await chrome.storage.local.get(KES_TR))[KES_TR] || {};
+    chrome.storage.local.remove(['trcanja-v1', ...Array.from({ length: ALG_TR }, (_, k) => 'trcanja-alg' + k)]).catch?.(() => {});
     const trcanja = [];
     let k = 0;
     for (const a of trcanjaLista) {

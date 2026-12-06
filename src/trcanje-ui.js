@@ -1,5 +1,5 @@
 // LAPFORM · Trčanje: prikaz rekorda (kartice, matrica po godinama, istorija, detalji, isključivanje aktivnosti).
-import { DISTANCE_TR, NAZIV_DIST, PROCENA, rekordiTrcanja, formatTr, tempoKm } from './trcanje.js';
+import { DISTANCE_TR, NAZIV_DIST, PROCENA, ALG_TR, rekordiTrcanja, formatTr, tempoKm } from './trcanje.js';
 
 const $ = s => document.querySelector(s);
 const sr = () => document.documentElement.dataset.jezik === 'sr';
@@ -64,6 +64,10 @@ function crtaj() {
   $('#tr-info').replaceChildren(...el('span', {}, L('ANALIZIRANO: ', 'ANALYSED: '), el('b', {}, L(`${rez.broj} trčanja`, `${rez.broj} runs`)),
     sumnjive ? [' · ', el('span', { class: 'z' }, L(`GPS skokovi pronađeni u ${sumnjive} trčanja`, `GPS glitches found in ${sumnjive} runs`))] : null,
     iskljucene.size ? ` · ${L('isključeno', 'excluded')}: ${iskljucene.size}` : null).childNodes);
+  const staro = aktivnosti.filter(a => a.alg !== ALG_TR).length;
+  const ob = $('#tr-staro'); ob.hidden = !staro;
+  ob.textContent = staro ? L(`${staro} trčanja je izračunato starijom verzijom (bez novih distanci). Klikni „↻ Osveži iz Garmin-a” da se ponovo preuzmu i izračunaju (prvi put traje par minuta).`,
+    `${staro} runs were calculated by an older version (without the new distances). Click “↻ Sync Garmin” to download and recalculate them (takes a few minutes once).`) : '';
   const cb = $('#tr-traka'); cb.checked = traka; $('#tr-traka-l').hidden = !brTraka;
   // kartice
   $('#tr-kartice').replaceChildren(...KARTICE.map(D => {

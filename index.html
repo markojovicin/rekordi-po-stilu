@@ -317,6 +317,7 @@ body.modul-trcanje.ucitano .uvoz,body.modul-trcanje .uvoz{margin-top:0}
 .rek.tr th.sve{color:var(--cijan)}
 #tr-istorija li{grid-template-columns:118px 170px 1fr auto}
 .tr-opcija{font-size:14px;color:var(--sivo);display:flex;gap:6px;align-items:center;cursor:pointer}
+.tr-staro{background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.4);color:#FDE68A;border-radius:12px;padding:12px 16px;margin:0 0 16px;font-weight:600;font-size:14.5px}
 .tr-nasl{font-size:22px;margin:26px 0 10px}
 .tr-cinj{margin:8px 0 12px;padding-left:18px;color:var(--tekst2);font-size:14px;line-height:1.6}
 .tr-cinj .upoz{color:#FCD34D}
@@ -477,6 +478,7 @@ body.modul-vaga footer details{display:none}
     <div id="tr-rezultati" hidden>
       <div class="alati"><div id="tr-info"></div>
         <label id="tr-traka-l" class="tr-opcija"><input type="checkbox" id="tr-traka"> <span data-l="en">Include treadmill</span><span data-l="sr">Uključi traku</span></label></div>
+      <div id="tr-staro" class="tr-staro" role="status" hidden></div>
       <div id="tr-kartice" class="kartice5"></div>
       <div id="tr-najduze"></div>
       <div class="skrol" id="tr-tabela"></div>

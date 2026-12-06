@@ -5,6 +5,8 @@ import { Decoder, Stream } from '@garmin/fitsdk';
 export const DISTANCE_TR = [100, 200, 400, 800, 1000, 1500, 1609.344, 3000, 5000, 10000, 15000, 16093.44, 20000, 21097.5, 25000, 30000, 42195];
 // Kratke distance su procena: GPS beleži jednom u sekundi uz grešku od nekoliko metara (pouzdano samo u Track Run modu).
 export const PROCENA = new Set([100, 200]);
+// Verzija računanja: kad se promeni (nove distance, pravila), sačuvani sažeci se računaju ponovo.
+export const ALG_TR = 3;
 export const NAZIV_DIST = { 100: '100 m', 200: '200 m', 800: '800 m', 1500: '1500 m', 16093.44: '10 mi', 20000: '20 km', 25000: '25 km', 400: '400 m', 1000: '1 km', 1609.344: '1 mi', 3000: '3 km', 5000: '5 km', 10000: '10 km', 15000: '15 km', 21097.5: 'HM', 30000: '30 km', 42195: 'M' };
 // Brzina iznad koje je deonica sigurno greška GPS-a (m/s): pojedinačna tačka i prosek na 10 s.
 // Svetski rekord na 400 m je ~9,3 m/s prosečno, vrh sprinta ~12,4 m/s.
@@ -166,6 +168,7 @@ export function obradi({ t, d, hr, brz = [], alt = [], kad = [], snaga = [] }, m
   const ukupno = d[n - 1] - d[0];
   return {
     ...meta,
+    alg: ALG_TR,
     distanca: Math.round(ukupno), trajanje: Math.round(t[n - 1] - t[0]),
     sumnjivih: kum[n - 1],
     skokovi: [...losa.keys()].filter(k => losa[k]).slice(0, 20).map(k => ({ t: Math.round(t[k]), m: Math.round(d[k] - d[0]), v: Math.round(v[k] * 10) / 10 })),
