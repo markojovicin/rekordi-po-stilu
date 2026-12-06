@@ -2,7 +2,7 @@
 
 Pool swimming personal bests for every stroke (incl. IM) and distance (50–2000 m, incl. 750/1000/2000 and longest non-stop swim) from Garmin FIT / ZIP data, plus a Scale tab (manual smart-scale readings → Garmin weight FIT). Runs entirely in the browser (Garmin FIT SDK), nothing is uploaded. English + Serbian.
 
-Live: https://markojovicin.github.io/rekordi-po-stilu/
+Live: https://markojovicin.github.io/lapform/
 
 _(Formerly „Rekordi po stilu”.)_
 
@@ -35,6 +35,6 @@ Kod ove aplikacije: MIT (vidi `LICENSE`). `worker.js` sadrži Garmin FIT SDK, ko
 ## Chrome ekstenzija
 `extension/` – ista aplikacija kao Chrome ekstenzija koja plivanja čita direktno iz Garmin Connect-a dok si prijavljen (bez izvoza).
 Klik na ikonicu na connect.garmin.com: ekstenzija koristi postojeću sesiju (kolačići + `connect-csrf-token`), čita listu aktivnosti (`/gc-api/activitylist-service/...`, rezerva `/proxy/...`), preuzima originalne FIT fajlove plivanja u bazenu (`/download-service/files/activity/{id}`), pamti ih lokalno (sledeći put samo nova) i otvara stranicu sa rekordima. Dužina bazena iz Connect liste. Podaci idu samo između browsera i Garmin-a.
-- Izvor: `src/garmin.js`, `extension/src/` (manifest, background, ikone). Gotov paket: `extension/rekordi-po-stilu-ekstenzija.zip` (`npm run build`).
+- Izvor: `src/garmin.js`, `extension/src/` (manifest, background, ikone). Gotov paket: `extension/lapform-ekstenzija.zip` (`npm run build`).
 - Probna instalacija: raspakuj zip, `chrome://extensions` › uključi Developer mode › Load unpacked › izaberi raspakovani folder.
 - Garmin web API nije zvaničan i može da se promeni.

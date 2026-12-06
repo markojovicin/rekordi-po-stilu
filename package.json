@@ -1,10 +1,10 @@
 {
-  "name": "rekordi-po-stilu",
+  "name": "lapform",
   "version": "1.0.0",
   "description": "Plivački rekordi po stilu iz Garmin izvoza, sve u browseru",
   "scripts": {
     "build": "esbuild src/main.js --bundle --minify --format=esm --outfile=app.js && esbuild src/worker.js --bundle --minify --format=iife --outfile=worker.js && npm run build:ext",
-    "build:ext": "rm -rf extension/build && mkdir -p extension/build/ikone && esbuild src/garmin.js --bundle --minify --format=iife --outfile=extension/build/garmin.js && cp app.js worker.js jezik.js extension/build/ && cp index.html extension/build/rezultati.html && cp extension/src/manifest.json extension/src/background.js extension/build/ && cp extension/src/ikone/*.png extension/build/ikone/ && cp -r assets extension/build/ && cd extension/build && zip -qr ../rekordi-po-stilu-ekstenzija.zip ."
+    "build:ext": "rm -rf extension/build && mkdir -p extension/build/ikone && esbuild src/garmin.js --bundle --minify --format=iife --outfile=extension/build/garmin.js && cp app.js worker.js jezik.js extension/build/ && cp index.html extension/build/rezultati.html && cp extension/src/manifest.json extension/src/background.js extension/build/ && cp extension/src/ikone/*.png extension/build/ikone/ && cp -r assets extension/build/ && cd extension/build && zip -qr ../lapform-ekstenzija.zip ."
   },
   "license": "MIT",
   "dependencies": {
