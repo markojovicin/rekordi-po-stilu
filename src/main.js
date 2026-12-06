@@ -1,3 +1,4 @@
+import { pokreniVagu } from './vaga.js';
 import { blizuStandarda, izracunajRekorde, oznaciSumnjive, medijaneBazena, formatVreme, oznakaBazena, jeUobicajenBazen,
   STILOVI, DISTANCE, YARD } from './core.js';
 
@@ -89,7 +90,7 @@ zona.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') 
 ulaz.addEventListener('change', () => { if (ulaz.files.length) pokreni([...ulaz.files]); ulaz.value = ''; });
 ['dragenter', 'dragover'].forEach(t => document.addEventListener(t, e => { e.preventDefault(); zona.classList.add('preko'); }));
 ['dragleave', 'drop'].forEach(t => document.addEventListener(t, e => { e.preventDefault(); if (t === 'drop' || e.target === document.documentElement) zona.classList.remove('preko'); }));
-document.addEventListener('drop', e => { const f = [...(e.dataTransfer?.files || [])]; if (f.length) pokreni(f); });
+document.addEventListener('drop', e => { if (document.body.classList.contains('modul-vaga')) return; const f = [...(e.dataTransfer?.files || [])]; if (f.length) pokreni(f); });
 
 let worker;
 function pokreni(fajlovi) {
@@ -228,7 +229,8 @@ function crtaj() {
         `Non-standard pool, so distances are approximate: the same number of lengths as in a ${blizuStandarda(g.bazen, g.jedinica)} m pool is counted, and the actual distance is shown under each one.`)) : null,
       el('div', { class: 'skrol' }, tabela)));
   }
-  if (aktivniBazen) { crtajKartice(aktivniBazen); crtajIstoriju(aktivniBazen); }
+  if (aktivniBazen) { crtajKartice(aktivniBazen); crtajNajduze(aktivniBazen); crtajIstoriju(aktivniBazen); }
+  else $('#najduze').hidden = true;
   $('#istorija').hidden = !aktivniBazen;
   crtajPlivanja();
 }
@@ -248,6 +250,21 @@ function crtajKartice(oznaka) {
       r ? el('span', { class: 'tempo' }, tempoTxt(r.cist.vreme, g, d)) : null,
       el('span', { class: 'meta' }, r ? `${d} m · ${datum(r.cist.start)}` + (dists.length > 1 ? ` · ${dists.length} PB` : '') : L('još nema rekorda', 'no record yet'))));
   }
+}
+
+// Najduže plivanje bez pauze (svi stilovi zajedno), klik otvara te dužine u editoru.
+function crtajNajduze(oznaka) {
+  const g = rezultat.rekordi[oznaka], n = g.najduze, box = $('#najduze');
+  box.hidden = !n; if (!n) return;
+  const jed = g.jedinica === 'yd' ? 'yd' : 'm';
+  const met = g.jedinica === 'yd' ? Math.round(n.metri / YARD) : n.metri;
+  const sek = Math.round(n.vreme / (n.stvarno || n.metri) * 100);
+  box.replaceChildren(el('button', { class: 'najduze-k', type: 'button', onclick: () => otvoriEditor(n.kljuc, n.od, n.n), title: L('Prikaži dužine', 'Show lengths') },
+    el('span', { class: 'naz' }, L('Najduže bez pauze', 'Longest non-stop swim')),
+    el('span', { class: 'vel' }, `${broj(met, 1)} ${jed}`),
+    el('span', { class: 'det' }, `${formatVreme(n.vreme)} · ${Math.floor(sek / 60)}:${String(sek % 60).padStart(2, '0')}/100 m · ${duzinaTxt(n.n)}` +
+      (n.stvarno ? L(` · stvarno ${broj(n.stvarno, 1)} m`, ` · actual ${broj(n.stvarno, 1)} m`) : '') + ` · ${datum(n.start)}`),
+    n.sumnjivih ? el('span', { class: 'upoz' }, L(`⚠️ ${n.sumnjivih} sumnjivih dužina u nizu, proveri u editoru`, `⚠️ ${n.sumnjivih} suspicious lengths inside, check in the editor`)) : null));
 }
 
 function crtajIstoriju(oznaka) {
@@ -564,7 +581,8 @@ async function nacrtajKarticu() {
   const dist = DISTANCE.filter(d => STILOVI.some(s => g.rekordi[s]?.[d]?.cist));
   const KRATKO = { slobodno: L('SLOB', 'FREE'), ledno: L('LEĐNO', 'BACK'), prsno: L('PRSNO', 'BREAST'), delfin: L('DELFIN', 'FLY'), mesovito: L('MEŠ', 'IM') };
   const x0 = 72, kol1 = 150, sir = (W - x0 * 2 - kol1) / STILOVI.length;
-  const red = Math.min(118, (H - 560) / Math.max(dist.length, 1));
+  const red = Math.min(118, (H - 120 - 506) / Math.max(dist.length, 1)), gust = red < 100;
+  const [oT, oP, oD] = gust ? [-6, 15, 31] : [2, 26, 44];
   let y = 430;
   x.fillStyle = '#132740'; roundRect(x, x0, y, W - x0 * 2, 76, 16); x.fill();
   STILOVI.forEach((s, i) => {
@@ -581,9 +599,9 @@ async function nacrtajKarticu() {
       x.textAlign = 'center';
       if (r?.cist) {
         const t = formatVreme(r.cist.vreme);
-        x.fillStyle = '#F8FAFC'; x.font = `700 ${t.length > 7 ? 24 : 28}px ${M}`; x.fillText(t, cx, y + red / 2 + 2);
-        x.fillStyle = '#00E5FF'; x.font = `500 15px ${M}`; x.fillText(`${tempo(r.cist.vreme, g, d)}/100`, cx, y + red / 2 + 26);
-        x.fillStyle = '#64748B'; x.font = `400 13px ${M}`; x.fillText(new Date(r.cist.start).toLocaleDateString(lokal(), { month: 'short', year: '2-digit' }), cx, y + red / 2 + 44);
+        x.fillStyle = '#F8FAFC'; x.font = `700 ${t.length > 7 || gust ? 24 : 28}px ${M}`; x.fillText(t, cx, y + red / 2 + oT);
+        x.fillStyle = '#00E5FF'; x.font = `500 15px ${M}`; x.fillText(`${tempo(r.cist.vreme, g, d)}/100`, cx, y + red / 2 + oP);
+        x.fillStyle = '#64748B'; x.font = `400 13px ${M}`; x.fillText(new Date(r.cist.start).toLocaleDateString(lokal(), { month: 'short', year: '2-digit' }), cx, y + red / 2 + oD);
       } else { x.fillStyle = '#334155'; x.font = `400 26px ${M}`; x.fillText('—', cx, y + red / 2 + 9); }
       x.textAlign = 'left';
     });
@@ -628,5 +646,17 @@ if (globalThis.chrome?.storage?.local) {
   });
   ucitajSacuvano();
 }
+
+// ---------- Moduli: plivanje / vaga (kasnije trčanje, bicikl) ----------
+function postaviModul(m) {
+  m = m === 'vaga' ? 'vaga' : 'plivanje';
+  document.body.classList.toggle('modul-vaga', m === 'vaga');
+  document.querySelectorAll('[data-modul]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.modul === m)));
+  if ((location.hash === '#vaga') !== (m === 'vaga')) history.replaceState(null, '', m === 'vaga' ? '#vaga' : location.pathname + location.search);
+}
+document.querySelectorAll('[data-modul]').forEach(b => b.addEventListener('click', () => { postaviModul(b.dataset.modul); window.scrollTo({ top: 0 }); }));
+window.addEventListener('hashchange', () => postaviModul(location.hash === '#vaga' ? 'vaga' : 'plivanje'));
+pokreniVagu();
+postaviModul(location.hash === '#vaga' ? 'vaga' : 'plivanje');
 
 postaviJezik(jezik);

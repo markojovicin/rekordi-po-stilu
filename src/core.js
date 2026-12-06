@@ -3,7 +3,7 @@ import { Decoder, Stream } from '@garmin/fitsdk';
 
 export const STILOVI = ['slobodno', 'ledno', 'prsno', 'delfin', 'mesovito'];
 export const NAZIV_STILA = { slobodno: 'Slobodno', ledno: 'Leđno', prsno: 'Prsno', delfin: 'Delfin', mesovito: 'Mešovito' };
-export const DISTANCE = [50, 100, 200, 400, 800, 1500];
+export const DISTANCE = [50, 100, 200, 400, 750, 800, 1000, 1500, 2000];
 const FIT_U_STIL = { freestyle: 'slobodno', backstroke: 'ledno', breaststroke: 'prsno', butterfly: 'delfin' };
 const IM_REDOSLED = ['delfin', 'ledno', 'prsno', 'slobodno'];
 // Najveća brzina koja je ljudski moguća za jednu dužinu (m/s), malo iznad svetskih rekorda (50 m).
@@ -185,6 +185,7 @@ export function izracunajRekorde(plivanja) {
     const grupa = rez[kat] ||= { bazen: p.bazen, jedinica: p.jedinica, rekordi: {}, brojPlivanja: 0 };
     grupa.brojPlivanja++;
     const d = oznaciSumnjive(p.duzine, p.bazen, mb[kat]);
+    najduzeBezPauze(grupa, p, d);
     for (const dist of DISTANCE) {
       let nf = dist / p.bazen, stvarna = null;
       const std = blizuStandarda(p.bazen, p.jedinica);
@@ -213,6 +214,21 @@ export function izracunajRekorde(plivanja) {
     }
   }
   return rez;
+}
+
+/** Najduži niz uzastopnih aktivnih dužina (bilo koji stil) bez pauze; pri istom broju dužina pobeđuje brži. */
+function najduzeBezPauze(grupa, p, d) {
+  const std = blizuStandarda(p.bazen, p.jedinica);
+  for (let i = 0; i < d.length;) {
+    if (!d[i].aktivna) { i++; continue; }
+    let j = i, t = 0, s = 0;
+    while (j < d.length && d[j].aktivna) { t += d[j].t; if (d[j].sumnjiva) s++; j++; }
+    const n = j - i, naj = grupa.najduze;
+    if (!naj || n > naj.n || (n === naj.n && t < naj.vreme))
+      grupa.najduze = { n, metri: Math.round(n * (std || p.bazen) * 10) / 10, stvarno: std ? Math.round(n * p.bazen * 10) / 10 : null,
+        vreme: t, start: p.start, id: p.id, ime: p.ime, kljuc: p.kljuc, od: i, duzine: d.slice(i, j), sumnjivih: s };
+    i = j;
+  }
 }
 
 export function formatVreme(s) {

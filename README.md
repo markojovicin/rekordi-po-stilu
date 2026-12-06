@@ -1,6 +1,6 @@
 # LAPFORM — Swim performance, decoded.
 
-Pool swimming personal bests for every stroke (incl. IM) and distance (50–1500 m) from Garmin FIT / ZIP data. Runs entirely in the browser (Garmin FIT SDK), nothing is uploaded. English + Serbian.
+Pool swimming personal bests for every stroke (incl. IM) and distance (50–2000 m, incl. 750/1000/2000 and longest non-stop swim) from Garmin FIT / ZIP data, plus a Scale tab (manual smart-scale readings → Garmin weight FIT). Runs entirely in the browser (Garmin FIT SDK), nothing is uploaded. English + Serbian.
 
 Live: https://markojovicin.github.io/rekordi-po-stilu/
 

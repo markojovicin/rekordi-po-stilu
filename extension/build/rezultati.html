@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>LAPFORM – Swim performance, decoded</title>
-<meta name="description" content="Drop your Garmin export and see your pool swimming personal bests for every stroke and distance, 50 to 1500 m. Everything runs in your browser – nothing is uploaded.">
+<meta name="description" content="Drop your Garmin export and see your pool swimming personal bests for every stroke and distance, 50 to 2000 m, plus a scale-to-Garmin tool. Everything runs in your browser – nothing is uploaded.">
 <meta name="theme-color" content="#07111E">
 <link rel="icon" href="assets/lapform-ikona.svg" type="image/svg+xml">
 <script src="jezik.js"></script>
@@ -138,6 +138,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .stil-k .en{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;color:var(--c);text-transform:uppercase}
 .stil-k .vreme{font-size:clamp(24px,2.6vw,30px);font-weight:700;margin-top:auto;letter-spacing:-.02em}
 .stil-k .tempo{font-family:var(--mono);font-size:12.5px;color:var(--c)}
+.najduze-k{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;background:linear-gradient(90deg,rgba(0,229,255,.10),var(--karta2));border:1px solid var(--linija);border-left:4px solid var(--cijan);border-radius:14px;padding:14px 18px;margin-bottom:16px}
+.najduze-k:hover,.najduze-k:focus-visible{border-color:var(--cijan)}
+.najduze-k .naz{font-weight:700;font-size:15px}
+.najduze-k .vel{font-family:var(--mono);font-size:26px;font-weight:700;color:var(--cijan)}
+.najduze-k .det{font-family:var(--mono);font-size:12.5px;color:var(--sivo2)}
+.najduze-k .upoz{font-size:12.5px;color:#FCD34D;width:100%}
 .stil-k .meta{font-family:var(--mono);font-size:11.5px;color:var(--sivo2)}
 .stil-k.prazna .vreme{color:var(--sivo3)}
 
@@ -301,6 +307,48 @@ button:disabled{opacity:.4;cursor:not-allowed}
   .rek tbody th .en{color:#555}
   .skrol{overflow:visible}
 }
+/* moduli */
+.moduli{display:flex;gap:4px;background:var(--karta);border:1px solid var(--linija);border-radius:12px;padding:3px;margin-left:10px}
+.moduli button{all:unset;cursor:pointer;padding:7px 12px;border-radius:9px;font-weight:600;font-size:14px;color:var(--sivo)}
+.moduli button[aria-pressed=true]{background:var(--cijan);color:#04121F}
+.moduli button:focus-visible{outline:2px solid var(--cijan)}
+#vaga{display:none}
+body.modul-vaga #vaga{display:block}
+body.modul-vaga .hero,body.modul-vaga .uvoz,body.modul-vaga #napredak,body.modul-vaga #greska,body.modul-vaga #rezultati,body.modul-vaga .info3,body.modul-vaga #otvori-vodic{display:none!important}
+#vaga{padding:34px 0 10px}
+.v-glava h1{font-size:clamp(30px,4.4vw,46px);letter-spacing:-.03em;margin:0 0 8px}
+.v-glava h1 em{font-style:normal;color:var(--cijan)}
+.v-glava .pod{color:var(--sivo);max-width:720px;margin:0 0 20px;font-size:16px;line-height:1.55}
+.v-statistika{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:16px}
+@media (max-width:800px){.v-statistika{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.v-stat{background:linear-gradient(180deg,var(--karta2),#0B1726);border:1px solid var(--linija);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.v-stat b{font-family:var(--mono);font-size:20px;color:var(--tekst)}
+.v-stat span{font-size:12px;color:var(--sivo2);text-transform:uppercase;letter-spacing:.08em}
+.v-traka{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:16px}
+.v-traka button,.v-traka .dugme-link{background:var(--karta2);border:1px solid var(--linija);color:var(--tekst);border-radius:10px;padding:10px 16px;font:600 14.5px var(--sans,inherit);cursor:pointer;text-decoration:none}
+.v-traka button.glavno{background:linear-gradient(90deg,#00E5FF,#38BDF8);color:#04121F;border:0}
+.v-traka button:disabled{opacity:.45;cursor:not-allowed}
+.v-status{font-size:14px;color:var(--sivo)}
+.v-status.greska{color:var(--crveno)} .v-status.ok{color:#34D399}
+#v-lista{display:flex;flex-direction:column;gap:14px}
+.merenje{background:var(--karta);border:1px solid var(--linija);border-radius:14px;padding:16px 18px}
+.m-glava{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.m-glava h3{margin:0;font-size:16px}
+.m-glava .tekst{all:unset;cursor:pointer;color:var(--sivo);font-size:13px;text-decoration:underline}
+.m-polja{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px 14px}
+.m-polja label,.v-visina{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--sivo)}
+.m-polja input,.v-visina input{background:#0A1626;border:1px solid var(--linija);border-radius:9px;color:var(--tekst);padding:9px 11px;font:500 15px var(--mono);color-scheme:dark}
+.m-polja input:focus,.v-visina input:focus{outline:none;border-color:var(--cijan)}
+.m-polja input.lose{border-color:var(--crveno)}
+.m-polja input::placeholder,.v-visina input::placeholder{color:#3B5270}
+.m-por{margin:10px 0 0;font-size:13px;color:var(--sivo)} .m-por:empty{display:none} .m-por.upoz{color:#FCA5A5}
+.v-pomoc{margin-top:18px;background:var(--karta);border:1px solid var(--linija);border-radius:14px;padding:14px 18px;color:var(--tekst2);font-size:14.5px;line-height:1.55}
+.v-pomoc summary{cursor:pointer;font-weight:700}
+.v-visina{flex-direction:row!important;align-items:center;gap:8px!important}
+.v-visina input{width:70px}
+@media (max-width:620px){header.top .omot{flex-wrap:wrap;height:auto;padding-top:10px;padding-bottom:10px;gap:10px 12px}.moduli{order:10;margin-left:0;width:100%}.moduli button{flex:1;text-align:center;padding:7px 9px;font-size:14px}.v-statistika{grid-template-columns:repeat(2,minmax(0,1fr))}.m-polja{grid-template-columns:repeat(2,minmax(0,1fr))}}
+body.modul-vaga footer details{display:none}
+@media print{#vaga{display:none!important}}
 </style>
 </head>
 <body>
@@ -316,6 +364,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
       <span class="rec">LAP<b>FORM</b></span>
     </a>
     <span class="bedz"><i></i><span data-l="en">100% local · zero upload</span><span data-l="sr">100% lokalno · bez slanja</span></span>
+    <nav class="moduli" aria-label="Sections"><button type="button" data-modul="plivanje" aria-pressed="true">🏊 <span data-l="en">Swim</span><span data-l="sr">Plivanje</span></button><button type="button" data-modul="vaga" aria-pressed="false">⚖️ <span data-l="en">Scale</span><span data-l="sr">Vaga</span></button></nav>
     <span class="razmak"></span>
     <button class="dugme-mali" id="otvori-vodic" type="button">?<span class="duzi"> <span data-l="en">How to export from Garmin</span><span data-l="sr">Kako da izvezem iz Garmin-a</span></span></button>
     <div class="jezik" role="group" aria-label="Language / Jezik"><button type="button" data-postavi="en" aria-pressed="false">EN</button><button type="button" data-postavi="sr" aria-pressed="false">SR</button></div>
@@ -336,7 +385,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
     <p class="pod"><span data-l="en">Your fastest pool times for every stroke and distance, straight from your Garmin data. False turns filtered, nothing uploaded.</span><span data-l="sr">Tvoja najbrža vremena u bazenu za svaki stil i distancu, direktno iz Garmin podataka. Lažni okreti filtrirani, ništa se ne šalje.</span></p>
     <ul class="cipovi">
       <li><span class="t" style="background:var(--c-slobodno)"></span><span data-l="en">5 strokes incl. IM</span><span data-l="sr">5 stilova sa mešovitim</span></li>
-      <li><span class="t" style="background:var(--c-ledno)"></span>50 – 1500 m</li>
+      <li><span class="t" style="background:var(--c-ledno)"></span>50 – 2000 m</li>
       <li><span class="t" style="background:var(--c-prsno)"></span>Garmin FIT · ZIP</li>
       <li><span class="t" style="background:var(--c-delfin)"></span><span data-l="en">Runs in your browser</span><span data-l="sr">Radi u tvom browseru</span></li>
     </ul>
@@ -386,6 +435,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
     <div id="isp-poruka" role="status" hidden></div>
     <div id="upozorenje" hidden></div>
     <div id="kartice"></div>
+    <div id="najduze" hidden></div>
     <div id="tabele" class="matrica"></div>
     <p class="legenda"><span data-l="en">💡 Click any time to see every length and fix the watch's turns by hand. The small grey “Garmin” time is what you'd get if suspicious lengths (false turns, miscounts) were counted too.</span><span data-l="sr">💡 Klikni na bilo koje vreme da vidiš svaku dužinu i ručno ispraviš okrete. Sitno sivo „Garmin” vreme je ono koje bi se dobilo kad bi se računale i sumnjive dužine (lažni okreti, pogrešno brojanje).</span></p>
 
@@ -400,6 +450,31 @@ button:disabled{opacity:.4;cursor:not-allowed}
       <summary><span data-l="en">All swims, my pools &amp; corrections</span><span data-l="sr">Sva plivanja, moji bazeni i ispravke</span></summary>
       <div id="masovno"></div>
       <ul id="lista-plivanja" class="lista"></ul>
+    </details>
+  </section>
+
+  <section id="vaga" aria-labelledby="vaga-h">
+    <div class="v-glava">
+      <h1 id="vaga-h"><span data-l="en">Scale <em>to Garmin</em></span><span data-l="sr">Vaga <em>u Garmin</em></span></h1>
+      <p class="pod"><span data-l="en">Type in the readings from your smart scale app (Huawei, Xiaomi, Withings…) and get a .fit file that Garmin Connect imports as weigh-ins. Nothing is sent anywhere.</span><span data-l="sr">Upiši merenja iz aplikacije svoje pametne vage (Huawei, Xiaomi, Withings…) i dobij .fit fajl koji Garmin Connect uvozi kao merenja. Ništa se nigde ne šalje.</span></p>
+    </div>
+    <div class="v-statistika" id="v-statistika" aria-live="polite"></div>
+    <div class="v-traka">
+      <button id="v-preuzmi" class="glavno" type="button">⬇ <span data-l="en">Download FIT</span><span data-l="sr">Preuzmi FIT</span></button>
+      <button id="v-dodaj" type="button">＋ <span data-l="en">Add weigh-in</span><span data-l="sr">Dodaj merenje</span></button>
+      <a class="dugme-link" href="https://connect.garmin.com/modern/import-data" target="_blank" rel="noopener">↗ <span data-l="en">Garmin Import Data</span><span data-l="sr">Garmin Import Data</span></a>
+      <label class="v-visina"><span data-l="en">Height for BMI (cm)</span><span data-l="sr">Visina za BMI (cm)</span><input id="v-visina" inputmode="decimal" placeholder="176"></label>
+      <span id="v-status" class="v-status" role="status"></span>
+    </div>
+    <div id="v-lista"></div>
+    <details class="v-pomoc">
+      <summary><span data-l="en">How to import into Garmin Connect</span><span data-l="sr">Kako da uvezeš u Garmin Connect</span></summary>
+      <ol>
+        <li><span data-l="en">Click <b>Download FIT</b>.</span><span data-l="sr">Klikni <b>Preuzmi FIT</b>.</span></li>
+        <li><span data-l="en">On a computer, open <b>connect.garmin.com → Import Data</b> (the phone app has no import).</span><span data-l="sr">Na računaru otvori <b>connect.garmin.com → Import Data</b> (aplikacija na telefonu nema uvoz).</span></li>
+        <li><span data-l="en">Drop the file in and click <b>Import Data</b>. The reading appears under Health Stats → Weight.</span><span data-l="sr">Prevuci fajl i klikni <b>Import Data</b>. Merenje se pojavi pod Health Stats → Weight.</span></li>
+      </ol>
+      <p><span data-l="en">Importing a reading with the same date and time replaces the existing one (empty fields get cleared), so you fix a mistake by importing the same time again. Garmin's muscle field is skeletal muscle: if your app shows only muscle mass, it is estimated as 0.574 × muscle mass. Visceral fat is rounded to a whole number (FIT has no decimals for it). Metabolic age and protein are left out: Garmin shows the first as a nonsense number and doesn't accept the second.</span><span data-l="sr">Uvoz merenja sa istim datumom i vremenom zamenjuje postojeće (prazna polja se brišu), pa grešku ispraviš ponovnim uvozom za isto vreme. Garmin-ovo polje za mišiće su skeletni mišići: ako aplikacija pokazuje samo mišićnu masu, procenjuje se kao 0,574 × mišićna masa. Visceralna mast se zaokružuje na ceo broj (FIT nema decimale za nju). Metabolička starost i proteini su izostavljeni: Garmin prvu prikazuje kao besmislen broj, a drugo ne prima.</span></p>
     </details>
   </section>
 
@@ -427,7 +502,8 @@ button:disabled{opacity:.4;cursor:not-allowed}
       <ul data-l="en">
         <li><b>Record</b> = the fastest run of <b>consecutive active lengths of the same stroke</b>. A rest breaks the run. Drill and mixed lengths don't count.</li>
         <li><b>IM</b> = butterfly, backstroke, breaststroke, freestyle, equal number of lengths, in that order.</li>
-        <li><b>Distances</b> 50, 100, 200, 400, 800, 1500 m. Lengths = distance / pool length; if that's not a whole number (e.g. a 21 m pool), the distance is skipped.</li>
+        <li><b>Distances</b> 50, 100, 200, 400, 750, 800, 1000, 1500, 2000 m. Lengths = distance / pool length; if that's not a whole number (e.g. 750 m in a 20 m pool), the distance is skipped.</li>
+        <li><b>Longest non-stop swim</b> = the most consecutive lengths without a rest, any stroke (ties: the faster one).</li>
         <li>Every pool length (20, 25, 50 m, 25 yd…) gets its own table. The pool length comes from Garmin Connect when the export contains it (so later edits count), otherwise from the watch. You can correct it per swim or set a permanent rule under “My pools”.</li>
         <li><b>Suspicious length</b> = shorter than 70% of the usual time for that stroke in that swim (if the swim has fewer than 4 lengths of that stroke, all your swims in the same pool length are used) or faster than the world record. Exception: a fast length with a normal stroke count inside a fast set (e.g. a 4×25 sprint after a rest) is a real sprint, not a false turn, and counts. Runs containing one are left out of the record; the grey “Garmin” time shows what you'd get with them.</li>
         <li>Each length is rounded to hundredths; a record is the sum of those times.</li>
@@ -436,7 +512,8 @@ button:disabled{opacity:.4;cursor:not-allowed}
       <ul data-l="sr">
         <li><b>Rekord</b> = najbrži niz <b>uzastopnih aktivnih dužina istog stila</b>. Pauza prekida niz. Vežbe (drill) i mešane dužine se ne računaju.</li>
         <li><b>Mešovito</b> = delfin, leđno, prsno, slobodno, isti broj dužina, tim redom.</li>
-        <li><b>Distance</b> 50, 100, 200, 400, 800, 1500 m. Broj dužina = distanca / dužina bazena; ako nije ceo broj (npr. bazen 21 m), ta distanca se preskače.</li>
+        <li><b>Distance</b> 50, 100, 200, 400, 750, 800, 1000, 1500, 2000 m. Broj dužina = distanca / dužina bazena; ako nije ceo broj (npr. 750 m u bazenu od 20 m), ta distanca se preskače.</li>
+        <li><b>Najduže bez pauze</b> = najviše uzastopnih dužina bez pauze, bilo kojim stilom (pri istom broju pobeđuje brže).</li>
         <li>Svaka dužina bazena (20, 25, 50 m, 25 yd…) je posebna tabela. Dužina bazena se uzima iz Garmin Connect-a ako je u izvozu (tako važe i naknadne izmene), inače sa sata. Možeš je ispraviti za svako plivanje ili postaviti trajno pravilo u „Moji bazeni”.</li>
         <li><b>Sumnjiva dužina</b> = kraća od 70% uobičajenog vremena tog stila u tom plivanju (ako u plivanju ima manje od 4 dužine tog stila, poredi se sa svim tvojim plivanjima u bazenu iste dužine) ili brža od svetskog rekorda. Izuzetak: brza dužina sa normalnim brojem zaveslaja unutar brze serije (npr. sprint 4×25 posle pauze) je stvaran sprint, a ne lažni okret, i ulazi u rekord. Nizovi sa sumnjivom dužinom ne ulaze u rekord, a sivo „Garmin” vreme pokazuje rezultat sa njima.</li>
         <li>Vreme svake dužine se zaokružuje na stotinke, a rekord je zbir tih vremena.</li>

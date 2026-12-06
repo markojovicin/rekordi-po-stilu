@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "LAPFORM – Swim personal bests from Garmin",
   "short_name": "LAPFORM",
-  "version": "1.6.4",
+  "version": "1.7.0",
   "description": "Pool swimming personal bests for every stroke and distance, straight from your Garmin Connect account. Runs entirely in your browser.",
   "action": {
     "default_title": "LAPFORM",
