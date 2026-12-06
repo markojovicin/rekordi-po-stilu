@@ -383,7 +383,7 @@ function citajVreme(t) {
 function otvoriEditor(kljuc, od = null, n = 0) {
   const u = rezultat.ulazi.find(x => x.kljuc === kljuc);
   if (!u) return;
-  ed = { kljuc, u, duzine: u.duzine.map(d => ({ aktivna: d.aktivna, stil: d.stil, t: d.t, ...(d.izmena ? { izmena: true, napomena: d.napomena } : {}), ...(d.potvrdjena ? { potvrdjena: true } : {}) })), oznacene: new Set(), istakni: od == null ? null : [od, od + n - 1] };
+  ed = { kljuc, u, duzine: u.duzine.map(d => ({ aktivna: d.aktivna, stil: d.stil, t: d.t, ...(d.z ? { z: d.z } : {}), ...(d.izmena ? { izmena: true, napomena: d.napomena } : {}), ...(d.potvrdjena ? { potvrdjena: true } : {}) })), oznacene: new Set(), istakni: od == null ? null : [od, od + n - 1] };
   crtajEditor();
   $('#editor').showModal();
   if (od != null) $('#editor .red.istaknut')?.scrollIntoView({ block: 'center' });
@@ -443,7 +443,8 @@ function osveziDugmad() {
 $('#ed-spoji').addEventListener('click', () => {
   const sel = [...ed.oznacene].sort((a, b) => a - b);
   const t = Math.round(sel.reduce((a, i) => a + ed.duzine[i].t, 0) * 100) / 100;
-  ed.duzine.splice(sel[0], sel.length, { aktivna: true, stil: ed.duzine[sel[0]].stil, t, izmena: true, napomena: L('spojeno ', 'merged ') + sel.map(i => formatVreme(ed.duzine[i].t)).join(' + ') });
+  const zs = sel.map(i => ed.duzine[i].z); const z = zs.every(v => v > 0) ? zs.reduce((a, v) => a + v, 0) : 0;
+  ed.duzine.splice(sel[0], sel.length, { aktivna: true, stil: ed.duzine[sel[0]].stil, t, ...(z ? { z } : {}), izmena: true, napomena: L('spojeno ', 'merged ') + sel.map(i => formatVreme(ed.duzine[i].t)).join(' + ') });
   ed.oznacene.clear(); ed.istakni = null; crtajEditor();
 });
 $('#ed-podeli').addEventListener('click', () => {

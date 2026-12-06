@@ -6,7 +6,7 @@ import { citajFit } from './core.js';
 
 configure({ useWebWorkers: false });
 let API = location.origin + '/gc-api';
-const KES = 'plivanja-v1';
+const KES = 'plivanja-v2'; // v2: dužine imaju i broj zaveslaja (z)
 let poslednjiOdgovor = '';
 let jezik = /^(sr|hr|bs|sh|me|cnr)\b/i.test(navigator.language || '') ? 'sr' : 'en';
 const L = (sr, en) => (jezik === 'sr' ? sr : en);
@@ -53,6 +53,7 @@ const L = (sr, en) => (jezik === 'sr' ? sr : en);
 
     // 2) FIT fajlovi (keširano: drugi put se preuzimaju samo nova plivanja).
     const kes = (await chrome.storage.local.get(KES))[KES] || {};
+    chrome.storage.local.remove('plivanja-v1').catch?.(() => {});
     const connect = [], plivanja = [];
     let i = 0, preskoceno = 0;
     for (const a of plivanjaLista) {

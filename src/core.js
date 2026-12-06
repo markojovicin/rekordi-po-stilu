@@ -67,6 +67,7 @@ export function citajFit(bytes, imeFajla = '') {
     aktivna: l.lengthType === 'active',
     stil: l.lengthType === 'active' ? (FIT_U_STIL[l.swimStroke] || (l.swimStroke ? 'drill' : 'nepoznat')) : 'pauza',
     t: naStotinke(l.totalTimerTime ?? l.totalElapsedTime ?? 0),
+    ...(l.lengthType === 'active' && l.totalStrokes > 0 ? { z: l.totalStrokes } : {}),
   }));
   const fid = messages.fileIdMesgs?.[0] || {};
   return {
@@ -131,20 +132,39 @@ export function medijaneBazena(plivanja) {
 }
 
 export const MIN_DUZINA_ZA_MEDIJANU = 4;
+// Brza dužina sa punim brojem zaveslaja je stvaran sprint, ne lažni okret (kod lažnog okreta zaveslaji se podele na dva dela).
+const PRAG_ZAVESLAJA = 0.8, MIN_MEDIJANA_ZAVESLAJA = 6, DONJI_PRAG_SPRINTA = 0.55, DUGA_SUSEDNA = 1.25;
 
 /** Označi sumnjive dužine u jednom plivanju.
  *  Sumnjiva = kraća od 70% medijane tog stila u tom plivanju (ako plivanje ima manje od 4 dužine tog stila,
- *  uzima se medijana tog stila u svim plivanjima u bazenu iste dužine), ili brža od ljudski mogućeg. */
+ *  uzima se medijana tog stila u svim plivanjima u bazenu iste dužine), ili brža od ljudski mogućeg.
+ *  Izuzetak: kratka dužina sa uobičajenim brojem zaveslaja (≥80% medijane zaveslaja), bez predugačke susedne dužine
+ *  (to bi bio pomeren okret), ne kraća od 55% medijane i bar 70% medijane ostalih dužina istog niza između dve pauze
+ *  (bar 2 dužine) – to je stvaran sprint u brzoj seriji. */
 export function oznaciSumnjive(duzine, bazen, medBazena = {}) {
-  const poStilu = {};
-  for (const d of duzine) if (d.aktivna && FIT_STILOVI.has(d.stil)) (poStilu[d.stil] ||= []).push(d.t);
-  const med = {};
+  const poStilu = {}, zav = {};
+  for (const d of duzine) if (d.aktivna && FIT_STILOVI.has(d.stil)) {
+    (poStilu[d.stil] ||= []).push(d.t);
+    if (d.z > 0) (zav[d.stil] ||= []).push(d.z);
+  }
+  const med = {}, medZ = {};
   for (const k in poStilu) med[k] = poStilu[k].length >= MIN_DUZINA_ZA_MEDIJANU ? medijana(poStilu[k]) : (medBazena[k] ?? medijana(poStilu[k]));
-  return duzine.map(d => {
+  for (const k in zav) if (zav[k].length >= MIN_DUZINA_ZA_MEDIJANU) medZ[k] = medijana(zav[k]);
+  const sprint = (d, i) => {
+    const mz = medZ[d.stil];
+    if (!(d.z > 0) || !(mz >= MIN_MEDIJANA_ZAVESLAJA) || d.z < PRAG_ZAVESLAJA * mz || d.t < DONJI_PRAG_SPRINTA * med[d.stil]) return false;
+    for (const s of [duzine[i - 1], duzine[i + 1]]) if (s?.aktivna && s.stil === d.stil && s.t > DUGA_SUSEDNA * med[d.stil]) return false;
+    // ostale dužine istog niza (između dve pauze) moraju biti slično brze: sprint serija, a ne jedna izdvojena dužina
+    const ostale = [];
+    for (let j = i - 1; j >= 0 && duzine[j].aktivna && duzine[j].stil === d.stil; j--) ostale.push(duzine[j].t);
+    for (let j = i + 1; j < duzine.length && duzine[j].aktivna && duzine[j].stil === d.stil; j++) ostale.push(duzine[j].t);
+    return ostale.length >= 2 && d.t >= PRAG_MEDIJANE * medijana(ostale);
+  };
+  return duzine.map((d, i) => {
     if (!d.aktivna || !FIT_STILOVI.has(d.stil) || d.potvrdjena) return { ...d, sumnjiva: false };
     let razlog = null, kod = null;
     if (d.t <= 0) { razlog = 'vreme 0'; kod = 'nula'; }
-    else if (d.t < PRAG_MEDIJANE * med[d.stil]) { razlog = `kraća od 70% uobičajenog vremena (${med[d.stil].toFixed(1)} s)`; kod = 'kratka'; }
+    else if (d.t < PRAG_MEDIJANE * med[d.stil] && !sprint(d, i)) { razlog = `kraća od 70% uobičajenog vremena (${med[d.stil].toFixed(1)} s)`; kod = 'kratka'; }
     else if (bazen && bazen / d.t > MAX_BRZINA[d.stil]) { razlog = 'brža od svetskog rekorda'; kod = 'brza'; }
     return { ...d, sumnjiva: !!razlog, razlog, kod, med: med[d.stil] };
   });

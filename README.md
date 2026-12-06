@@ -16,7 +16,7 @@ Besplatna web aplikacija: prevuci Garmin izvoz (pun „Export Your Data” zip, 
 - Rekord = najbrži niz uzastopnih aktivnih dužina istog stila; pauza prekida niz; drill/mixed se ne računaju.
 - Mešovito = delfin, leđno, prsno, slobodno, jednak broj dužina, tim redom.
 - Broj dužina = distanca / dužina bazena; ako nije ceo broj, distanca se preskače.
-- Sumnjiva dužina: kraća od 70% medijane tog stila u tom plivanju (ako ima manje od 4 dužine tog stila, medijana tog stila u svim plivanjima u bazenu iste dužine) ili brža od svetskog rekorda. Glavni rekord je bez nizova sa sumnjivim dužinama; rekord „po Garminu” (sa njima) prikazan je sivo.
+- Sumnjiva dužina: kraća od 70% medijane tog stila u tom plivanju (ako ima manje od 4 dužine tog stila, medijana tog stila u svim plivanjima u bazenu iste dužine) ili brža od svetskog rekorda. Izuzetak (sprint): broj zaveslaja ≥80% medijane zaveslaja, nema predugačke susedne dužine, vreme ≥55% medijane i ≥70% medijane ostalih dužina istog niza između pauza (bar 2). Glavni rekord je bez nizova sa sumnjivim dužinama; rekord „po Garminu” (sa njima) prikazan je sivo.
 - Dužina bazena: iz Garmin Connect-a (`summarizedActivities.json` u punom izvozu), inače iz FIT fajla; može se ručno ispraviti (pamti se u localStorage).
 - Vreme dužine zaokruženo na stotinke; rekord je zbir.
 - Editor dužina: spoji (lažni okret), podeli (propušten okret), promeni vreme/stil; ispravke u localStorage (`rekordi-po-stilu:ispravke-duzina`), rekordi se preračunavaju.
