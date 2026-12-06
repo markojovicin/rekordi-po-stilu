@@ -10,7 +10,7 @@ export const NAZIV_DIST = { 100: '100 m', 200: '200 m', 800: '800 m', 1500: '150
 // Svetski rekord na 400 m je ~9,3 m/s prosečno, vrh sprinta ~12,4 m/s.
 const MAX_TACKA = 12.5, MAX_10S = 10;
 // Relativno pravilo: tačka 2,5× brža od medijane trčanja i brža od 6,5 m/s (nije ni stride ni 400 m ponavljanje).
-const REL_FAKTOR = 2.5, REL_MIN = 6.5, GPS_PROTIV_SATA = 1.35;
+const REL_FAKTOR = 2.5, REL_MIN = 6.5, GPS_PROTIV_SATA = 1.35, MAX_NAGIB = 0.02;
 // Rupa u zapisu (sat izgubio signal) posle koje je distanca skočila previše za proteklo vreme.
 const SPORTOVI = new Set(['running']);
 
@@ -59,17 +59,17 @@ export function citajTrcanje(bytes, imeFajla = '') {
   const zapisi = (messages.recordMesgs || []).filter(r => r.timestamp && r.distance != null);
   if (zapisi.length < 10) return null;
   const t0 = +new Date(zapisi[0].timestamp);
-  const t = [], d = [], hr = [], brz = [], alt = [];
+  const t = [], d = [], hr = [], brz = [], alt = [], kad = [], snaga = [];
   let poslD = -Infinity;
   for (const r of zapisi) {
     const tt = (+new Date(r.timestamp) - t0) / 1000;
     if (t.length && tt <= t[t.length - 1]) continue;
     const dd = Math.max(r.distance, poslD === -Infinity ? r.distance : poslD); // distanca ne sme da opada
-    t.push(tt); d.push(dd); hr.push(r.heartRate ?? null); brz.push(r.enhancedSpeed ?? r.speed ?? null); alt.push(r.enhancedAltitude ?? r.altitude ?? null); poslD = dd;
+    t.push(tt); d.push(dd); hr.push(r.heartRate ?? null); brz.push(r.enhancedSpeed ?? r.speed ?? null); alt.push(r.enhancedAltitude ?? r.altitude ?? null); kad.push(r.cadence ?? null); snaga.push(r.power ?? null); poslD = dd;
   }
   const fid = messages.fileIdMesgs?.[0] || {};
   const start = ses?.startTime ? new Date(ses.startTime) : new Date(t0);
-  return obradi({ t, d, hr, brz, alt }, {
+  return obradi({ t, d, hr, brz, alt, kad, snaga }, {
     kljuc: start.toISOString() + '|' + (fid.serialNumber ?? ''),
     ime: imeFajla, start: +start, sub,
     traka: sub === 'treadmill' || sub === 'indoorRunning' || sub === 'virtualActivity',
@@ -78,7 +78,7 @@ export function citajTrcanje(bytes, imeFajla = '') {
 }
 
 /** Od nizova t (s), d (m), hr izračuna sumnjive tačke i najbolja vremena po distancama (sirovo i čisto). */
-export function obradi({ t, d, hr, brz = [], alt = [] }, meta) {
+export function obradi({ t, d, hr, brz = [], alt = [], kad = [], snaga = [] }, meta) {
   const n = t.length;
   const v = new Float64Array(n);
   for (let k = 1; k < n; k++) v[k] = (d[k] - d[k - 1]) / Math.max(t[k] - t[k - 1], 0.001);
@@ -93,6 +93,13 @@ export function obradi({ t, d, hr, brz = [], alt = [] }, meta) {
     while (t[k] - t[j0] > 10 && j0 < k - 1) j0++;
     const v10 = t[k] - t[j0] >= 5 ? (d[k] - d[j0]) / (t[k] - t[j0]) : 0;
     if (v[k] > MAX_TACKA || v10 > MAX_10S || (medV && v[k] > REL_FAKTOR * medV && v[k] > REL_MIN && (d[k] - d[k - 1]) > 15 && (brz[k] == null || brz[k] < 0.7 * v[k]))) losa[k] = 1;
+  }
+  // Nelogični senzori (za 100/200 m): kadenca ≥127 o/min (bajt 255 / duplo brojanje) ili >115 o/min ispod 5 m/s, snaga >800 W.
+  const art = new Int32Array(n);
+  for (let k = 0; k < n; k++) {
+    const c = kad[k], w = snaga[k];
+    const los = (c != null && (c >= 127 || (c > 115 && v[k] < 5))) || (w != null && w > 800);
+    art[k] = (k ? art[k - 1] : 0) + (los ? 1 : 0);
   }
   const kum = new Int32Array(n); // kumulativni broj loših tačaka
   for (let k = 1; k < n; k++) kum[k] = kum[k - 1] + losa[k];
@@ -143,7 +150,10 @@ export function obradi({ t, d, hr, brz = [], alt = [] }, meta) {
     return { vreme: Math.round(x.vreme * 10) / 10, od: Math.round(x.od), odM: Math.round(x.odM), hr: h != null ? Math.round(h) : null, vis, sumnjivo: los };
   };
   const sir = najbrze(d, null);
-  const cis = najbrze(dc, (i, j, vreme, D) => bezBrzine(i, j, vreme, D));
+  // 100/200 m: samo deonice bez ijednog GPS skoka, bez nelogične kadence/snage i bez nagiba većeg od 2%.
+  const kratkaLosa = (i, j, D) => kum[j] - kum[i] > 0 || art[j] - (i ? art[i - 1] : 0) > 0 ||
+    (alt[i] != null && alt[j] != null && Math.abs(alt[j] - alt[i]) / D > MAX_NAGIB);
+  const cis = najbrze(dc, (i, j, vreme, D) => bezBrzine(i, j, vreme, D) || (PROCENA.has(D) && kratkaLosa(i, j, D)));
   const najbolje = {};
   for (const D of DISTANCE_TR) {
     if (!sir[D] && !cis[D]) continue;

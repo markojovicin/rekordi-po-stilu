@@ -85,7 +85,7 @@ function crtaj() {
     if (!m || (!m.cisto && !m.sirovo)) return el('td', { class: 'prazno' }, '—');
     const r = m.cisto, razlika = m.sirovo && (!r || m.sirovo.vreme < r.vreme - 0.5);
     return el('td', {}, el('button', { class: 'celija' + (sveVreme ? ' najnovije' : ''), type: 'button', onclick: () => detalji(D, r || m.sirovo, m) },
-      el('span', { class: 'vreme' + (r ? '' : ' samo-garmin') }, r ? (PROCENA.has(D) && !r.a.staza ? '≈' : '') + formatTr(r.vreme, D) : '—'),
+      el('span', { class: 'vreme' + (r ? '' : ' samo-garmin') }, r ? (PROCENA.has(D) && !r.a.staza ? `(${formatTr(r.vreme, D)})` : formatTr(r.vreme, D)) : '—'),
       r ? el('span', { class: 'tempo' }, tempoKm(r.vreme, D)) : null,
       el('span', { class: 'dat' }, r ? (sveVreme ? datum(r.a.start) : new Date(r.a.start).toLocaleDateString(lokal(), { day: 'numeric', month: 'short' })) : L('samo sumnjivo', 'suspicious only')),
       razlika ? el('span', { class: 'garmin' }, L('sirovo ', 'raw ') + formatTr(m.sirovo.vreme, D)) : null));
@@ -115,7 +115,7 @@ function detalji(D, r, m) {
   const a = r.a;
   const blok = (naslov, x, siv) => el('div', { class: 'varijanta' + (siv ? ' siva' : '') },
     el('h4', {}, naslov),
-    el('p', { class: 'veliko' }, (PROCENA.has(D) && !x.a.staza ? '≈' : '') + formatTr(x.vreme, D), el('span', { class: 'tempo' }, tempoKm(x.vreme, D))),
+    el('p', { class: 'veliko' }, (PROCENA.has(D) && !x.a.staza ? `(${formatTr(x.vreme, D)})` : formatTr(x.vreme, D)), el('span', { class: 'tempo' }, tempoKm(x.vreme, D))),
     el('p', {}, el('b', {}, datum(x.a.start)), ' ', new Date(x.a.start + x.od * 1000).toLocaleTimeString(lokal(), { hour: '2-digit', minute: '2-digit' }), x.a.naziv ? ' · ' + x.a.naziv : ''),
     el('ul', { class: 'tr-cinj' },
       el('li', {}, L(`Deonica od ${km(x.odM)} do ${km(x.odM + D)} km (trčanje ukupno ${km(x.a.distanca)} km)`, `Segment from km ${km(x.odM)} to ${km(x.odM + D)} (run total ${km(x.a.distanca)} km)`)),
@@ -123,7 +123,7 @@ function detalji(D, r, m) {
       x.vis != null ? el('li', {}, L(`Visinska razlika ${x.vis > 0 ? '+' : ''}${x.vis} m`, `Elevation change ${x.vis > 0 ? '+' : ''}${x.vis} m`) + (Math.abs(x.vis) / D > 0.01 ? L(' (nizbrdo/uzbrdo više od 1%)', ' (more than 1% grade)') : '')) : null,
       x.a.traka ? el('li', {}, L('Traka (distanca sa sata, ne GPS)', 'Treadmill (distance from the watch, not GPS)')) : null,
       x.a.staza ? el('li', {}, L('Atletska staza (Track Run)', 'Track run')) : null,
-      PROCENA.has(D) && !x.a.staza ? el('li', { class: 'upoz' }, L('≈ Procena: GPS beleži jednom u sekundi uz grešku od nekoliko metara, pa je na 100 i 200 m greška lako ±1 s. Pouzdano samo u Track Run modu.', '≈ Estimate: GPS records once a second with a few metres of error, so 100 and 200 m can easily be off by ±1 s. Reliable only in Track Run mode.')) : null,
+      PROCENA.has(D) && !x.a.staza ? el('li', { class: 'upoz' }, L('(Procena) GPS beleži jednom u sekundi uz grešku od nekoliko metara, pa je na 100 i 200 m greška lako ±1 s. Uzimaju se samo deonice bez GPS skoka, bez nelogične kadence ili snage i sa nagibom do 2%. Pouzdano samo u Track Run modu.', '(Estimate) GPS records once a second with a few metres of error, so 100 and 200 m can easily be off by ±1 s. Only segments with no GPS jump, no illogical cadence or power and a grade up to 2% count. Reliable only in Track Run mode.')) : null,
       x.ispravljeno ? el('li', {}, L('🔧 GPS skok unutar deonice je ispravljen (korak zamenjen brzinom sa sata).', '🔧 A GPS jump inside the segment was repaired (step replaced by the speed the watch measured).')) : null,
       x.sumnjivo ? el('li', { class: 'upoz' }, L('⚠️ U deonici je GPS skok: brzina nemoguća ili mnogo veća od brzine koju je merio sat.', '⚠️ The segment has a GPS glitch: impossible speed, or far faster than the speed the watch measured.')) : null),
     x.a.id ? el('a', { class: 'dugme-link', href: `https://connect.garmin.com/modern/activity/${x.a.id}`, target: '_blank', rel: 'noopener' }, L('↗ Otvori u Garmin Connect-u', '↗ Open in Garmin Connect')) : null,
